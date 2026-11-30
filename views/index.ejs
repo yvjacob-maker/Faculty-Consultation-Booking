@@ -19,18 +19,15 @@
 (async function () {
   const nativeSet = Storage.prototype.setItem;
   const nativeRemove = Storage.prototype.removeItem;
-  const state = {};
-  try {
-    const response = await fetch('/api/app-state');
-    if (response.ok) {
-      const payload = await response.json();
-      Object.keys(payload.state || {}).forEach(key => {
-        state[key] = payload.state[key];
-        nativeSet.call(localStorage, key, JSON.stringify(payload.state[key]));
-      });
-    }
-  } catch (error) { console.warn('Could not hydrate saved data from SQLite.', error); }
   let saveTimer;
+  let appLoaded = false;
+  function loadApp() {
+    if (appLoaded) return;
+    appLoaded = true;
+    const app = document.createElement('script');
+    app.src = '/js/app.js';
+    document.body.appendChild(app);
+  }
   function persistState() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
@@ -53,9 +50,20 @@
     nativeRemove.call(this, key);
     if (this === localStorage && /^sis-[a-z0-9-]+-v7$/.test(String(key))) persistState();
   };
-  const app = document.createElement('script');
-  app.src = '/js/app.js';
-  document.body.appendChild(app);
+  setTimeout(loadApp, 3000);
+  fetch('/api/app-state')
+    .then(response => response.ok ? response.json() : null)
+    .then(payload => {
+      if (!payload) return;
+      Object.keys(payload.state || {}).forEach(key => {
+        nativeSet.call(localStorage, key, JSON.stringify(payload.state[key]));
+      });
+      if (appLoaded) {
+        window.dispatchEvent(new StorageEvent('storage', { key: 'sis-hydration-v7' }));
+      }
+    })
+    .catch(error => console.warn('Could not hydrate saved data from SQLite.', error))
+    .finally(loadApp);
 })();
 </script>
 </body>
