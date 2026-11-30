@@ -43,8 +43,8 @@
       <div class="pwicon" aria-hidden="true">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
       </div>
-      <h1 id="setupTitle">Create your password</h1>
-      <p class="sub">Finish setting up your CCS consultation account.</p>
+      <h1 id="setupTitle"><%= isReset ? 'Reset your password' : 'Create your password' %></h1>
+      <p class="sub"><%= isReset ? 'Choose a new password for your CCS consultation account.' : 'Finish setting up your CCS consultation account.' %></p>
 
       <div class="setup-meta">
         <div><span>User ID</span> <b><%= username %></b></div>
@@ -69,14 +69,14 @@
         </div>
 
         <p class="err" id="setupMsg" role="alert" aria-live="polite"></p>
-        <button class="btn full" id="setupBtn" type="submit">Create password</button>
+        <button class="btn full" id="setupBtn" type="submit"><%= isReset ? 'Reset password' : 'Create password' %></button>
       </form>
 
       <div class="setup-done" id="setupDone" hidden>
         <div class="pwicon" aria-hidden="true">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>
         </div>
-        <h2>Password created</h2>
+        <h2>Password updated</h2>
         <p class="sub">Your account is ready. Sign in with your User ID and new password.</p>
         <a class="btn full" href="/">Go to sign in</a>
       </div>
@@ -143,21 +143,22 @@
     btn.disabled = true;
     btn.textContent = 'Creating password...';
     try {
-      var response = await fetch('/api/setup-password', {
+      var isReset = <%- JSON.stringify(isReset) %>;
+      var response = await fetch(isReset ? '/api/reset-password' : '/api/setup-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: form.token.value, password: pw.value })
       });
       var data = await response.json().catch(function () { return {}; });
-      if (!response.ok) throw new Error(data.error || 'Could not create your password. Ask the admin for a new link.');
+      if (!response.ok) throw new Error(data.error || 'Could not update your password. Ask the admin for a new link.');
       form.hidden = true;
       done.hidden = false;
       pw.value = '';
       pw2.value = '';
     } catch (error) {
-      msg.textContent = error.message || 'Could not create your password. Ask the admin for a new link.';
+      msg.textContent = error.message || (isReset ? 'Could not reset your password. Ask the admin for a new link.' : 'Could not create your password. Ask the admin for a new link.');
       btn.disabled = false;
-      btn.textContent = 'Create password';
+      btn.textContent = isReset ? 'Reset password' : 'Create password';
     }
   });
 })();

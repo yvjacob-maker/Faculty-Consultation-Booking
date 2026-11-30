@@ -4,7 +4,12 @@ const database = require('./database');
 const run = database.runAsync;
 const get = database.getAsync;
 const all = database.allAsync;
-const { sendCredentialsEmail } = require('./mailer');
+const {
+  sendCredentialsEmail,
+  sendAccountRequestNotification,
+  sendAccountRequestDecision,
+  sendPasswordResetEmail
+} = require('./mailer');
 
 const PROGRAMS = [
   'BSIT',
@@ -335,6 +340,378 @@ async function tempCredentials() {
   const password = randomPassword(TEMP_PASSWORD_LENGTH);
   const hash = await bcrypt.hash(password, TEMP_PASSWORD_COST);
   return { password, hash };
+}
+
+function resetTokenExpiry() {
+  const minutes = Math.max(5, Math.min(1440, Number(process.env.PASSWORD_RESET_TOKEN_TTL_MINUTES) || 60));
+  return new Date(Date.now() + minutes * 60 * 1000).toISOString();
+}
+
+function requestIpHash(ip) {
+  return crypto.createHmac('sha256', String(process.env.SESSION_SECRET || '')).update(String(ip || '')).digest('hex');
+}
+
+async function adminEmailAddress() {
+  const configured = normalizeEmail(process.env.ADMIN_EMAIL || '');
+  if (configured && validEmail(configured)) return configured;
+  const admin = await get(
+    `SELECT email FROM accounts
+     WHERE role = 'administrator' AND email IS NOT NULL AND TRIM(email) <> ''
+     ORDER BY id LIMIT 1`
+  );
+  const accountEmail = normalizeEmail(admin && admin.email);
+  return validEmail(accountEmail) ? accountEmail : '';
+}
+
+async function createAccountRequest({ username, email, requestType, reason, ip }) {
+  const userId = clean(username);
+  const address = normalizeEmail(email);
+  const type = clean(requestType);
+  const details = clean(reason);
+  if (!userId || userId.length > 191) throw httpError(400, 'Enter a valid User ID (191 characters or fewer).');
+  if (!validEmail(address) || !emailDomainApproved(address)) throw httpError(400, 'Enter a valid registered email address.');
+  if (!['forgot_password', 'account_reactivation'].includes(type)) {
+    throw httpError(400, 'Select Forgot Password or Account Reactivation.');
+  }
+  if (details.length < 10 || details.length > 1000) {
+    throw httpError(400, 'Enter a reason between 10 and 1,000 characters.');
+  }
+
+  const ipHash = requestIpHash(ip);
+  const recent = await get(
+    `SELECT COUNT(*) AS count FROM account_requests
+     WHERE requester_ip_hash = ? AND created_at >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 HOUR)`,
+    [ipHash]
+  );
+  if (Number(recent && recent.count) >= 5) throw httpError(429, 'Too many requests were submitted from this connection. Try again later.');
+
+  const account = await get(
+    `SELECT id, username, email FROM accounts
+     WHERE LOWER(TRIM(username)) = ? AND LOWER(TRIM(email)) = ?
+     LIMIT 1`,
+    [userId.toLowerCase(), address]
+  );
+  const inserted = await run(
+    `INSERT INTO account_requests
+      (account_id, username, email, request_type, reason, account_verified, requester_ip_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [account ? account.id : null, userId, address, type, details, account ? 1 : 0, ipHash]
+  );
+  try {
+    await sendAccountRequestNotification({
+      to: await adminEmailAddress(),
+      username: userId,
+      email: address,
+      requestType: type,
+      reason: details
+    });
+    await run(
+      "UPDATE account_requests SET admin_email_status = 'sent', admin_email_error = '' WHERE id = ?",
+      [inserted.id]
+    );
+  } catch (error) {
+    const message = sanitizeError(error);
+    await run(
+      "UPDATE account_requests SET admin_email_status = 'failed', admin_email_error = ? WHERE id = ?",
+      [message, inserted.id]
+    );
+    const notificationError = httpError(502, 'Your request was saved, but the admin email notification could not be sent. Please contact the CCS Admin Office directly.');
+    notificationError.cause = error;
+    notificationError.requestId = inserted.id;
+    throw notificationError;
+  }
+
+  return { requestId: inserted.id, adminEmailStatus: 'sent' };
+}
+
+async function listAccountRequests() {
+  const rows = await all(
+    `SELECT r.id, r.account_id, r.username, r.email, r.request_type, r.reason,
+            r.account_verified, r.status, r.admin_email_status, r.admin_email_error,
+            r.user_email_status, r.user_email_error, r.reviewed_by, r.reviewed_at,
+            r.created_at, a.full_name, a.is_disabled
+     FROM account_requests r
+     LEFT JOIN accounts a ON a.id = r.account_id
+     ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END, r.created_at DESC, r.id DESC
+     LIMIT 500`
+  );
+  return rows.map(row => ({
+    ...row,
+    account_verified: Boolean(row.account_verified),
+    is_disabled: row.is_disabled == null ? null : Boolean(row.is_disabled),
+    created_at: dbTimestamp(row.created_at),
+    reviewed_at: dbTimestamp(row.reviewed_at)
+  }));
+}
+
+async function notifyAdminOfAccountRequest(requestId) {
+  const id = Number(requestId);
+  if (!Number.isInteger(id) || id < 1) throw httpError(400, 'Invalid account request.');
+  const request = await get('SELECT * FROM account_requests WHERE id = ?', [id]);
+  if (!request) throw httpError(404, 'Account request not found.');
+  try {
+    await sendAccountRequestNotification({
+      to: await adminEmailAddress(),
+      username: request.username,
+      email: request.email,
+      requestType: request.request_type,
+      reason: request.reason
+    });
+    await run(
+      "UPDATE account_requests SET admin_email_status = 'sent', admin_email_error = '' WHERE id = ?",
+      [id]
+    );
+  } catch (error) {
+    const message = sanitizeError(error);
+    await run(
+      "UPDATE account_requests SET admin_email_status = 'failed', admin_email_error = ? WHERE id = ?",
+      [message, id]
+    );
+    throw httpError(502, 'The admin notification email could not be sent.');
+  }
+  return { message: 'Admin notification email sent.' };
+}
+
+async function makePasswordResetToken(accountId, requestId) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const expiresAt = resetTokenExpiry();
+  await run(
+    `UPDATE account_password_reset_tokens
+     SET revoked_at = CURRENT_TIMESTAMP
+     WHERE account_id = ? AND used_at IS NULL AND revoked_at IS NULL`,
+    [accountId]
+  );
+  await run(
+    `INSERT INTO account_password_reset_tokens
+      (account_id, request_id, token_hash, expires_at)
+     VALUES (?, ?, ?, ?)`,
+    [accountId, requestId, sha256(token), expiresAt]
+  );
+  return { token, expiresAt };
+}
+
+async function sendAccountRequestUserNotification(request, tokenInfo) {
+  await sendAccountRequestDecision({
+    to: request.account_email,
+    name: request.full_name,
+    username: request.username,
+    requestType: request.request_type,
+    status: request.status
+  });
+  if (tokenInfo) {
+    await sendPasswordResetEmail({
+      to: request.account_email,
+      name: request.full_name,
+      username: request.username,
+      token: tokenInfo.token,
+      expiresAt: tokenInfo.expiresAt
+    });
+  }
+}
+
+async function reviewAccountRequest({ requestId, status, actor }) {
+  const id = Number(requestId);
+  if (!Number.isInteger(id) || id < 1) throw httpError(400, 'Invalid account request.');
+  if (!['approved', 'rejected'].includes(status)) throw httpError(400, 'Choose approve or reject.');
+
+  const result = await withTransaction(async () => {
+    const request = await get(
+      'SELECT * FROM account_requests WHERE id = ? FOR UPDATE',
+      [id]
+    );
+    if (!request) throw httpError(404, 'Account request not found.');
+    if (request.status !== 'pending') throw httpError(409, 'This account request has already been reviewed.');
+    const account = request.account_id
+      ? await get(
+        'SELECT username, full_name, email, is_disabled FROM accounts WHERE id = ? FOR UPDATE',
+        [request.account_id]
+      )
+      : null;
+    request.account_username = account && account.username;
+    request.full_name = account && account.full_name;
+    request.account_email = account && account.email;
+    request.is_disabled = account && account.is_disabled;
+    if (status === 'approved' && (!request.account_id || !request.account_verified ||
+        normalizeEmail(request.account_email) !== normalizeEmail(request.email))) {
+      throw httpError(409, 'The supplied User ID and email do not match a current account. Reject this request or verify the account details first.');
+    }
+
+    let tokenInfo = null;
+    if (status === 'approved' && request.request_type === 'forgot_password') {
+      tokenInfo = await makePasswordResetToken(request.account_id, id);
+    } else if (status === 'approved' && request.request_type === 'account_reactivation') {
+      await run('UPDATE accounts SET is_disabled = 0 WHERE id = ?', [request.account_id]);
+    }
+    await run(
+      `UPDATE account_requests
+       SET status = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP,
+           user_email_status = 'pending', user_email_error = ''
+       WHERE id = ?`,
+      [status, actor, id]
+    );
+    await run(
+      'INSERT INTO activity_logs (actor, action, details) VALUES (?, ?, ?)',
+      [actor, `Account request ${status}`, `Request #${id} for ${request.username} (${request.request_type})`]
+    );
+    return {
+      request: {
+        ...request,
+        username: request.account_username || request.username,
+        status
+      },
+      tokenInfo,
+      notifyUser: Boolean(request.account_verified)
+    };
+  });
+
+  if (!result.notifyUser) {
+    await run(
+      `UPDATE account_requests
+       SET user_email_status = 'failed',
+           user_email_error = 'Notification not sent because the submitted email did not match a registered account.'
+       WHERE id = ?`,
+      [id]
+    );
+    return {
+      status,
+      message: 'Request rejected. No email was sent because the submitted email did not match a registered account.'
+    };
+  }
+
+  try {
+    await sendAccountRequestUserNotification(result.request, result.tokenInfo);
+    await run(
+      "UPDATE account_requests SET user_email_status = 'sent', user_email_error = '' WHERE id = ?",
+      [id]
+    );
+  } catch (error) {
+    const message = sanitizeError(error);
+    await run(
+      "UPDATE account_requests SET user_email_status = 'failed', user_email_error = ? WHERE id = ?",
+      [message, id]
+    );
+    throw httpError(502, `The request was ${status}, but the user notification email could not be sent. Retry the notification from Account Requests.`);
+  }
+  return { status, message: `Account request ${status}.` };
+}
+
+async function retryAccountRequestUserNotification(requestId) {
+  const id = Number(requestId);
+  if (!Number.isInteger(id) || id < 1) throw httpError(400, 'Invalid account request.');
+  const request = await withTransaction(async () => {
+    const row = await get(
+      `SELECT r.*, a.full_name, a.email AS account_email
+       FROM account_requests r
+       JOIN accounts a ON a.id = r.account_id
+       WHERE r.id = ? FOR UPDATE`,
+      [id]
+    );
+    if (!row || row.status === 'pending') throw httpError(404, 'Reviewed account request not found.');
+    if (!row.account_verified || normalizeEmail(row.account_email) !== normalizeEmail(row.email)) {
+      throw httpError(409, 'The registered email changed after this request. Verify the account before retrying.');
+    }
+    const tokenInfo = row.status === 'approved' && row.request_type === 'forgot_password'
+      ? await makePasswordResetToken(row.account_id, id)
+      : null;
+    await run(
+      "UPDATE account_requests SET user_email_status = 'pending', user_email_error = '' WHERE id = ?",
+      [id]
+    );
+    return { ...row, tokenInfo };
+  });
+  try {
+    await sendAccountRequestUserNotification(request, request.tokenInfo);
+    await run(
+      "UPDATE account_requests SET user_email_status = 'sent', user_email_error = '' WHERE id = ?",
+      [id]
+    );
+  } catch (error) {
+    const message = sanitizeError(error);
+    await run(
+      "UPDATE account_requests SET user_email_status = 'failed', user_email_error = ? WHERE id = ?",
+      [message, id]
+    );
+    throw httpError(502, 'The user notification email could not be sent.');
+  }
+  return { message: 'User notification email sent.' };
+}
+
+async function getPasswordResetTokenInfo(token) {
+  const value = String(token || '').trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(value)) return { valid: false, reason: 'invalid' };
+  const row = await get(
+    `SELECT t.expires_at, t.used_at, t.revoked_at, a.username, a.full_name
+     FROM account_password_reset_tokens t
+     JOIN accounts a ON a.id = t.account_id
+     WHERE t.token_hash = ?`,
+    [sha256(value)]
+  );
+  if (!row) return { valid: false, reason: 'invalid' };
+  if (row.used_at) return { valid: false, reason: 'used' };
+  if (row.revoked_at) return { valid: false, reason: 'revoked' };
+  if (new Date(row.expires_at).getTime() <= Date.now()) return { valid: false, reason: 'expired' };
+  return { valid: true, username: row.username, fullName: row.full_name, expiresAt: row.expires_at };
+}
+
+async function resetPasswordWithToken({ token, password }) {
+  const value = String(token || '').trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(value)) throw httpError(400, 'This password reset link is invalid or has expired.');
+  const next = String(password == null ? '' : password);
+  const policyError = passwordPolicyError(next);
+  if (policyError) throw httpError(400, policyError);
+  const hash = await bcrypt.hash(next, 12);
+  return withTransaction(async () => {
+    const row = await get(
+      `SELECT t.id, t.account_id, t.request_id, t.expires_at, t.used_at, t.revoked_at,
+              a.username
+       FROM account_password_reset_tokens t
+       JOIN accounts a ON a.id = t.account_id
+       WHERE t.token_hash = ? FOR UPDATE`,
+      [sha256(value)]
+    );
+    if (!row || row.used_at || row.revoked_at || new Date(row.expires_at).getTime() <= Date.now()) {
+      throw httpError(400, 'This password reset link is invalid or has expired.');
+    }
+    await run(
+      'UPDATE accounts SET password_hash = ?, password_set = 1, must_change_password = 0 WHERE id = ?',
+      [hash, row.account_id]
+    );
+    await run(
+      'UPDATE account_password_reset_tokens SET used_at = CURRENT_TIMESTAMP WHERE id = ?',
+      [row.id]
+    );
+    await run(
+      `UPDATE account_password_reset_tokens SET revoked_at = CURRENT_TIMESTAMP
+       WHERE account_id = ? AND id <> ? AND used_at IS NULL AND revoked_at IS NULL`,
+      [row.account_id, row.id]
+    );
+    await run(
+      `UPDATE account_setup_tokens SET revoked_at = CURRENT_TIMESTAMP
+       WHERE account_id = ? AND used_at IS NULL AND revoked_at IS NULL`,
+      [row.account_id]
+    );
+    await run(
+      'INSERT INTO activity_logs (actor, action, details) VALUES (?, ?, ?)',
+      [row.username, 'Password reset completed', 'Password updated using an approved one-time reset link']
+    );
+    return { username: row.username };
+  });
+}
+
+async function setAccountDisabled({ username, disabled, actor }) {
+  if (typeof disabled !== 'boolean') throw httpError(400, 'Choose whether the account is disabled.');
+  const key = clean(username);
+  if (!key) throw httpError(400, 'Account ID is required.');
+  return withTransaction(async () => {
+    const account = await get('SELECT id, username, is_disabled FROM accounts WHERE username = ? FOR UPDATE', [key]);
+    if (!account) throw httpError(404, 'Account not found.');
+    await run('UPDATE accounts SET is_disabled = ? WHERE id = ?', [disabled ? 1 : 0, account.id]);
+    await run(
+      'INSERT INTO activity_logs (actor, action, details) VALUES (?, ?, ?)',
+      [actor || 'system', disabled ? 'Account disabled' : 'Account enabled', account.username]
+    );
+    return { username: account.username, disabled };
+  });
 }
 
 async function insertAccount(dbRole, row, actor, credentials) {
@@ -796,6 +1173,7 @@ async function retryDelivery({ deliveryId, actor }) {
 function sanitizeError(error) {
   let message = String((error && (error.code ? `${error.code}: ${error.message}` : error.message)) || 'Email delivery failed.');
   message = message.replace(/\/setup\?token=[A-Za-z0-9]+/g, '/setup?token=[redacted]');
+  message = message.replace(/\/reset-password\?token=[A-Za-z0-9]+/g, '/reset-password?token=[redacted]');
   message = message.replace(/\s+/g, ' ').trim().slice(0, 500);
   return message || 'Email delivery failed.';
 }
@@ -873,6 +1251,14 @@ module.exports = {
   previewImport,
   importAccounts,
   createAccount,
+  createAccountRequest,
+  listAccountRequests,
+  notifyAdminOfAccountRequest,
+  reviewAccountRequest,
+  retryAccountRequestUserNotification,
+  getPasswordResetTokenInfo,
+  resetPasswordWithToken,
+  setAccountDisabled,
   getSetupTokenInfo,
   setupPassword,
   changePassword,

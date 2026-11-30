@@ -39,7 +39,7 @@ function concernCell(b){return '<b>'+esc(b.concern||"—")+'</b>'+(b.note?'<div 
 var VIEWS={
  student:[["book","Book a consultation"],["mine","My bookings"],["done","Completed"],["chat","Messages"],["notif","Notifications"],["resched","Reschedule",0],["pw","Change password"]],
  faculty:[["inbox","Consultation requests"],["done","Completed"],["chat","Messages"],["notif","Notifications"],["avail","My availability"],["resched","Reschedule",0],["pw","Change password"]],
- admin:[["dash","Overview"],["all","All bookings"],["users","Accounts"],["log","Activity log"],["pw","Change password"]]
+ admin:[["dash","Overview"],["all","All bookings"],["users","Accounts"],["requests","Account Requests"],["log","Activity log"],["pw","Change password"]]
 };
 var KEY="sis-consult-v7",LKEY="sis-log-v7",DKEY="sis-disabled-v7",SKEY="sis-session-v7",TMPKEY="sis-temp-pw-v7",UKEY="sis-users-v7",FKEY="sis-fac-v7",CKEY="sis-chat-v7",NKEY="sis-notif-v7",RKEY="sis-read-v7";
 function load(k,d){try{var r=localStorage.getItem(k);if(r){var p=JSON.parse(r);if(p!==null&&typeof p==="object"&&(d===null||Array.isArray(p)===Array.isArray(d)))return p;}}catch(e){}return d;}
@@ -140,7 +140,7 @@ function themeBtn(){var d=theme()==="dark";return '<button type="button" class="
 function themeSwitch(){var d=theme()==="dark";return '<button type="button" class="tsw" role="switch" aria-checked="'+d+'" data-theme-toggle="1" aria-label="Dark mode">'+SUN+'<span class="trk"><span class="knob"></span></span>'+MOON+'</button>';}
 function clocks(){var d=new Date(),t=d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit",second:"2-digit"}),dt=d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"});document.querySelectorAll("[data-ct]").forEach(function(n){n.textContent=t;});document.querySelectorAll("[data-cd]").forEach(function(n){n.textContent=dt;});}
 
-var st={showLogin:false,brf:"all",bpf:"all",lq:"",lrf:"all",lpf:"all",uq:"",urf:"all",upf:"all",pages:{},aform:null,aerrors:{},accountBusy:false,messageBusy:false,bookingBusy:false,pwlist:null,pwpop:null,pwfocus:false,pwErrors:{},emailAcct:null,emailFocus:false,confirm:null,confirmFocus:false,lrole:"student",lpw:"",lid:"",lerr:"",loginErrors:{},user:null,view:"",nf:"",crashed:false,mustChange:false,fac:null,date:null,time:null,mode:"face",form:{em:"",cn:CONCERNS[0],nt:"",rs:""},err:"",errScope:"",notice:"",ff:"pending",as:"all",af:"all",q:"",cb:null,rb:null,rdate:null,rtime:null,imp:null,impRole:"student",impSeq:0,mail:null,mailBusy:false,aerr:"",perr:"",pok:""};
+var st={showLogin:false,brf:"all",bpf:"all",lq:"",lrf:"all",lpf:"all",uq:"",urf:"all",upf:"all",pages:{},aform:null,aerrors:{},accountBusy:false,messageBusy:false,bookingBusy:false,pwlist:null,pwpop:null,pwfocus:false,pwErrors:{},emailAcct:null,emailFocus:false,confirm:null,confirmFocus:false,lrole:"student",lpw:"",lid:"",lerr:"",loginErrors:{},user:null,view:"",nf:"",crashed:false,mustChange:false,fac:null,date:null,time:null,mode:"face",form:{em:"",cn:CONCERNS[0],nt:"",rs:""},err:"",errScope:"",notice:"",ff:"pending",as:"all",af:"all",q:"",cb:null,rb:null,rdate:null,rtime:null,imp:null,impRole:"student",impSeq:0,mail:null,mailBusy:false,accountRequests:null,accountRequestsBusy:false,accountRequestsAt:0,accountRequestsError:"",accountStatusBusy:false,accountStatusAt:0,accountStatusError:"",aerr:"",perr:"",pok:""};
 function logEv(a,d,who){who=who||st.user;logs.push({t:new Date().toISOString(),u:who?who.name:"Unknown",ro:who?who.role:"none",a:a,d:d||"",uid:(who&&who.id)?who.id:""});saveAll();}
 function notify(to,text,kind,bid){if(!to)return;notifs.push({id:rid("n"),to:to,t:new Date().toISOString(),kind:kind,text:text,bid:bid||"",read:false});put(NKEY,notifs.slice(-500));}
 function getB(id){return bookings.filter(function(b){return b.id===id;})[0];}
@@ -248,7 +248,7 @@ function landingHTML(){
 function loginHTML(){
   var R=[["student","Student"],["faculty","Faculty"],["admin","Administrator"]],ph="";
   var idx=R.map(function(r){return r[0];}).indexOf(st.lrole),lk=lockLeft(),dis=lk>0?" disabled":"";
-  return '<div class="login"><div class="lcard"><section class="lpane"><div class="bgimg" aria-hidden="true"></div><div class="shade" aria-hidden="true"></div><div class="lcontent"><h1>Faculty Consultation Booking</h1><p>Book, confirm and track consultations between students and faculty.</p><p style="margin-top:12px"><b>College of Computer Studies</b><br>Camarines Sur Polytechnic Colleges, Nabua, Cam. Sur</p></div><div class="clockbox"><span class="ct" data-ct></span><span class="cd" data-cd></span></div></section><section class="rpane"><div class="rtools"><button type="button" class="land-back" data-home="1" aria-label="Back to landing page" title="Back to landing page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg><span>Home</span></button>'+themeSwitch()+'</div><img class="seal" src="'+IMG_SEAL+'" alt="Camarines Sur Polytechnic Colleges seal"><h2>Sign in</h2><p class="sub" style="margin:0">Select your account type</p><div class="roles" role="group" aria-label="Account type" style="--i:'+(st.rprev!=null?st.rprev:idx)+'" data-i="'+idx+'"><span class="rhl" aria-hidden="true"></span>'+R.map(function(r){return '<button type="button" class="rbtn" data-lr="'+r[0]+'" aria-pressed="'+(st.lrole===r[0])+'">'+r[1]+'</button>';}).join("")+'</div><form id="lf" novalidate><label for="lid">User ID</label><input id="lid" autocomplete="username" placeholder="'+ph+'" value="'+esc(st.lid)+'"'+fieldAttrs("lid",(st.loginErrors||{}).lid)+dis+'>'+fieldError("lid",(st.loginErrors||{}).lid)+'<label for="lpw">Password</label><div class="pwwrap"><input id="lpw" type="'+(st.showpw?"text":"password")+'" autocomplete="current-password" value="'+esc(st.lpw||"")+'"'+fieldAttrs("lpw",(st.loginErrors||{}).lpw)+dis+'><button type="button" class="eye" data-eye="lpw" aria-label="'+(st.showpw?"Hide":"Show")+' password" aria-pressed="'+(!!st.showpw)+'"'+dis+'>'+(st.showpw?EYE:EYEOFF)+'</button></div>'+fieldError("lpw",(st.loginErrors||{}).lpw)+'<p class="authnote">Authorized users only. Sign-in attempts are recorded.</p><p class="err" id="lerr" role="alert">'+esc(lk>0?lockMsg(lk):st.lerr)+'</p><button id="lbtn" class="btn full" type="submit"'+dis+'>Sign in as '+ROLE[st.lrole].toLowerCase()+'</button></form><p class="help">Forgot your password or ID? Contact the CCS Admin Office.</p></section></div></div>';
+  return '<div class="login"><div class="lcard"><section class="lpane"><div class="bgimg" aria-hidden="true"></div><div class="shade" aria-hidden="true"></div><div class="lcontent"><h1>Faculty Consultation Booking</h1><p>Book, confirm and track consultations between students and faculty.</p><p style="margin-top:12px"><b>College of Computer Studies</b><br>Camarines Sur Polytechnic Colleges, Nabua, Cam. Sur</p></div><div class="clockbox"><span class="ct" data-ct></span><span class="cd" data-cd></span></div></section><section class="rpane"><div class="rtools"><button type="button" class="land-back" data-home="1" aria-label="Back to landing page" title="Back to landing page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg><span>Home</span></button>'+themeSwitch()+'</div><img class="seal" src="'+IMG_SEAL+'" alt="Camarines Sur Polytechnic Colleges seal"><h2>Sign in</h2><p class="sub" style="margin:0">Select your account type</p><div class="roles" role="group" aria-label="Account type" style="--i:'+(st.rprev!=null?st.rprev:idx)+'" data-i="'+idx+'"><span class="rhl" aria-hidden="true"></span>'+R.map(function(r){return '<button type="button" class="rbtn" data-lr="'+r[0]+'" aria-pressed="'+(st.lrole===r[0])+'">'+r[1]+'</button>';}).join("")+'</div><form id="lf" novalidate><label for="lid">User ID</label><input id="lid" autocomplete="username" placeholder="'+ph+'" value="'+esc(st.lid)+'"'+fieldAttrs("lid",(st.loginErrors||{}).lid)+dis+'>'+fieldError("lid",(st.loginErrors||{}).lid)+'<label for="lpw">Password</label><div class="pwwrap"><input id="lpw" type="'+(st.showpw?"text":"password")+'" autocomplete="current-password" value="'+esc(st.lpw||"")+'"'+fieldAttrs("lpw",(st.loginErrors||{}).lpw)+dis+'><button type="button" class="eye" data-eye="lpw" aria-label="'+(st.showpw?"Hide":"Show")+' password" aria-pressed="'+(!!st.showpw)+'"'+dis+'>'+(st.showpw?EYE:EYEOFF)+'</button></div>'+fieldError("lpw",(st.loginErrors||{}).lpw)+'<p class="authnote">Authorized users only. Sign-in attempts are recorded.</p><p class="err" id="lerr" role="alert">'+esc(lk>0?lockMsg(lk):st.lerr)+'</p><button id="lbtn" class="btn full" type="submit"'+dis+'>Sign in as '+ROLE[st.lrole].toLowerCase()+'</button></form><p class="help">Forgot your password or ID? <a href="/account-request">Contact the CCS Admin Office</a>.</p></section></div></div>';
 }
 
 function vBook(){
@@ -620,6 +620,92 @@ function mailChip(s){
   var map={sent:["confirmed","Sent"],failed:["declined","Failed"],pending:["pending","Pending"]},x=map[s]||["pending",s||"Unknown"];
   return '<span class="st s-'+x[0]+'">'+x[1]+'</span>';
 }
+function requestStatusChip(status){
+  var map={pending:["pending","Pending"],approved:["confirmed","Approved"],rejected:["declined","Rejected"]},x=map[status]||["pending",status||"Unknown"];
+  return '<span class="st s-'+x[0]+'">'+x[1]+'</span>';
+}
+function requestMailCell(status,error,id,retryAttribute){
+  if(!status)return "—";
+  var h=mailChip(status);
+  if(error)h+='<div class="sub">'+esc(error)+'</div>';
+  if(status==="failed"&&retryAttribute)h+='<button type="button" class="btn sm ghost" '+retryAttribute+'="'+esc(id)+'">Retry email</button>';
+  return h;
+}
+async function reviewRequest(id,status){
+  var reviewed=st.accountRequests&&st.accountRequests.filter(function(item){return String(item.id)===String(id);})[0];
+  try{
+    var result=await reqJSON("/api/admin/account-requests/"+encodeURIComponent(id),{
+      method:"PATCH",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({status:status})
+    });
+    if(status==="approved"&&reviewed&&reviewed.request_type==="account_reactivation"&&reviewed.account_verified){
+      delete disabled[reviewed.username];
+      put(DKEY,disabled);
+    }
+    toast(result.message||"Account request updated.");
+  }catch(error){toast(error.message||"Account request could not be updated.");}
+  st.accountRequests=null;
+  st.accountRequestsAt=0;
+  refreshAccountRequests(true);
+}
+async function retryRequestEmail(id,forAdmin){
+  var path=forAdmin?"notify-admin":"retry-notification";
+  try{
+    var result=await reqJSON("/api/admin/account-requests/"+encodeURIComponent(id)+"/"+path,{method:"POST"});
+    toast(result.message||"Email sent.");
+  }catch(error){toast(error.message||"Email could not be sent.");}
+  st.accountRequests=null;
+  st.accountRequestsAt=0;
+  refreshAccountRequests(true);
+}
+function refreshAccountRequests(force){
+  if(!st.user||st.user.role!=="admin"||st.accountRequestsBusy)return;
+  if(!force&&st.accountRequests&&Date.now()-st.accountRequestsAt<10000)return;
+  st.accountRequestsBusy=true;
+  reqJSON("/api/admin/account-requests")
+    .then(function(data){
+      st.accountRequests=data.requests||[];
+      st.accountRequestsAt=Date.now();
+      st.accountRequestsError="";
+    })
+    .catch(function(error){st.accountRequestsError=error.message||"Could not load account requests.";})
+    .then(function(){
+      st.accountRequestsBusy=false;
+      if(st.user&&st.user.role==="admin"&&st.view==="requests")render();
+    });
+}
+function vRequests(){
+  setTimeout(function(){refreshAccountRequests(false);},0);
+  var rows=st.accountRequests||[];
+  var h='<h1>Account Requests</h1><p class="lead">Review password reset and account reactivation requests. Approving a password request emails a one-time reset link; approving reactivation enables the verified account.</p><div class="acts"><button type="button" class="btn sm ghost" data-refresh-requests="1">Refresh requests</button></div>';
+  if(st.accountRequestsError)h+='<p class="err" role="alert">'+esc(st.accountRequestsError)+'</p>';
+  if(!st.accountRequests){
+    return h+'<div class="panel"><p class="sub">'+(st.accountRequestsBusy?"Loading account requests…":"No account requests loaded.")+'</p></div>';
+  }
+  var requestRows=rows.map(function(r){
+    var type=r.request_type==="forgot_password"?"Forgot Password":"Account Reactivation";
+    var account=r.full_name?'<b>'+esc(r.full_name)+'</b><div class="sub">'+esc(r.username)+'</div>':'<b>'+esc(r.username)+'</b><div class="sub">No matching account</div>';
+    var verified=r.account_verified?'<span class="st s-confirmed">Matched</span>':'<span class="st s-declined">Unverified</span>';
+    var action="—";
+    if(r.status==="pending"){
+      action='<div class="acts">'+(r.account_verified?'<button type="button" class="btn sm ok" data-request-action="approved" data-request-id="'+esc(r.id)+'">Approve</button>':"")+'<button type="button" class="btn sm danger" data-request-action="rejected" data-request-id="'+esc(r.id)+'">Reject</button></div>';
+    }
+    return [
+      account,
+      esc(r.email),
+      esc(type),
+      '<span class="sub">'+esc(r.reason)+'</span>',
+      verified,
+      requestStatusChip(r.status),
+      esc(r.created_at?ts(r.created_at):""),
+      requestMailCell(r.admin_email_status,r.admin_email_error,r.id,"data-retry-admin-email"),
+      requestMailCell(r.user_email_status,r.user_email_error,r.id,r.account_verified?"data-retry-user-email":""),
+      action
+    ];
+  });
+  return h+tbl(["User","Registered email","Request","Reason","Account match","Status","Submitted","Admin email","User email","Action"],requestRows,rows.length?"No account requests.":"No account requests have been submitted yet.",null,"accountRequests");
+}
 function mailPanel(){
   var m=st.mail,h='<div class="panel"><div class="chead"><h2>Account email delivery</h2><button type="button" class="btn sm ghost" data-mailrefresh="1">Refresh</button></div>';
   if(!m)return h+'<p class="sub">Loading email status…</p></div>';
@@ -758,7 +844,42 @@ async function addAcct(f){
     render();
   }
 }
+function refreshAccountStatuses(force){
+  if(!st.user||st.user.role!=="admin"||st.accountStatusBusy)return;
+  if(!force&&Date.now()-st.accountStatusAt<10000)return;
+  st.accountStatusBusy=true;
+  reqJSON("/api/accounts")
+    .then(function(rows){
+      var next={};
+      (Array.isArray(rows)?rows:[]).forEach(function(account){if(account.is_disabled)next[account.username]=true;});
+      if(JSON.stringify(next)!==JSON.stringify(disabled)){disabled=next;put(DKEY,disabled);}
+      st.accountStatusAt=Date.now();
+      st.accountStatusError="";
+    })
+    .catch(function(error){st.accountStatusError=error.message||"Could not load account status.";})
+    .then(function(){
+      st.accountStatusBusy=false;
+      if(st.user&&st.user.role==="admin"&&st.view==="users")render();
+    });
+}
+async function toggleAccountStatus(id){
+  var next=!disabled[id];
+  try{
+    await reqJSON("/api/admin/accounts/"+encodeURIComponent(id)+"/status",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({disabled:next})
+    });
+    if(next)disabled[id]=true;else delete disabled[id];
+    put(DKEY,disabled);
+    st.accountStatusAt=Date.now();
+    logEv(next?"Account disabled":"Account enabled",id);
+    render();
+    toast("Account updated");
+  }catch(error){toast(error.message||"Account status could not be updated.");}
+}
 function vUsers(){
+  setTimeout(function(){refreshAccountStatuses(false);},0);
   var A=st.aform||{aid:"",aname:"",arole:"",aunit:"",asub:"",aemail:""},isF=A.arole==="faculty",q=(st.uq||"").trim().toLowerCase();
   var list=USERS.filter(function(u){
     if(st.urf!=="all"&&u.role!==st.urf)return false;
@@ -766,7 +887,7 @@ function vUsers(){
     if(q){var sub=u.fid?subjText(fById(u.fid)):"";if([u.id,u.name,u.email||"",ROLE[u.role],u.unit,sub].join(" ").toLowerCase().indexOf(q)<0)return false;}
     return true;
   });
-  var h='<h1>Accounts</h1><p class="lead">Accounts are issued by the CCS Admin Office. Import many at once, or add one at a time. New accounts receive a temporary password by email and must change it on first sign-in. Disabling an account blocks sign-in.</p>'+pwPanel()+impPanel()+mailPanel();
+  var h='<h1>Accounts</h1><p class="lead">Accounts are issued by the CCS Admin Office. Import many at once, or add one at a time. New accounts receive a temporary password by email and must change it on first sign-in. Disabling an account blocks sign-in.</p>'+(st.accountStatusError?'<p class="err" role="alert">'+esc(st.accountStatusError)+'</p>':"")+pwPanel()+impPanel()+mailPanel();
   var AE=st.aerrors||{};
   h+='<form id="af" class="panel" novalidate><h2>Add one account</h2><div class="fgrid"><div><label for="nn">Full name</label><input id="nn" name="aname" value="'+esc(A.aname)+'"'+fieldAttrs("nn",AE.aname)+'>'+fieldError("nn",AE.aname)+'</div><div><label for="nr">Role</label><select id="nr" name="arole"><option value="" disabled hidden'+(A.arole?"":" selected")+'></option>'+[["student","Student"],["faculty","Faculty"]].map(function(o){return '<option value="'+o[0]+'"'+(A.arole===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")+'</select></div><div><label for="nu">Program</label><select id="nu" name="aunit"'+fieldAttrs("nu",AE.aunit)+'><option value="" disabled hidden'+(A.aunit?"":" selected")+'></option>'+PROGRAMS.map(function(x){return '<option value="'+esc(x)+'"'+(A.aunit===x?" selected":"")+'>'+esc(x)+'</option>';}).join("")+'</select>'+fieldError("nu",AE.aunit)+'</div><div><label for="ne">Email address</label><input id="ne" name="aemail" type="email" autocomplete="email" title="The system generates the User ID and a temporary password and emails them here. The user must change the password on first login." value="'+esc(A.aemail)+'"'+fieldAttrs("ne",AE.aemail)+'>'+fieldError("ne",AE.aemail)+'</div><div class="fwide" id="subwrap"'+(isF?"":" hidden")+'><label for="ns">Subjects</label><input id="ns" name="asub" placeholder="e.g. Networking; Computer Networks" value="'+esc(A.asub)+'"'+fieldAttrs("ns",AE.asub)+'>'+fieldError("ns",AE.asub)+'<p class="hint">Faculty only. Separate multiple subjects with a semicolon (;).</p></div></div><p class="err" id="aformerr" role="alert">'+esc(st.aerr||"")+'</p><button class="btn" type="submit" title="Enter"'+(st.accountBusy?" disabled":"")+'>'+(st.accountBusy?"Generating account…":"Save")+'</button></form>';
   h+='<h2 style="margin-top:4px">All accounts</h2><p class="sub" style="margin:0 0 10px">'+list.length+' of '+USERS.length+' shown. Accounts marked “Setup pending” are older accounts that must finish an emailed setup link before they can sign in.</p>'+fbar("uq","xuq","ID, name, email, program or subject…",sel("urf",st.urf,ROLEOPTS,"Role")+sel("upf",st.upf,PROGOPTS,"Program"),"users");
@@ -777,7 +898,7 @@ function vUsers(){
     return ['<span class="mono">'+esc(u.id)+'</span>',esc(u.name)+'<div class="sub">'+esc(meta)+'</div>',ROLE[u.role],esc(u.role==="student"?programText(u.unit):u.unit),status,'<div class="acts">'+(u.id===st.user.id?"":'<button class="btn sm ghost" data-tog="'+esc(u.id)+'">'+(off?"Enable":"Disable")+'</button>')+'<button class="btn sm ghost" data-semail="'+esc(u.id)+'">'+(u.email?"Edit email":"Add email")+'</button><button class="btn sm ghost" data-rsp="'+esc(u.id)+'">Reset password</button></div>'];
   }),USERS.length?"No accounts match the current search and filters. Adjust them or use Clear filters above.":"No accounts yet. Add an account above or import a list to get started.",null,"accounts");
 }
-var VF={done:vDone,pw:vPw,avail:vAvail,book:vBook,mine:vMine,inbox:vInbox,resched:vResched,chat:vChat,notif:vNotif,dash:vDash,all:vAll,users:vUsers,log:vLog};
+var VF={done:vDone,pw:vPw,avail:vAvail,book:vBook,mine:vMine,inbox:vInbox,resched:vResched,chat:vChat,notif:vNotif,dash:vDash,all:vAll,users:vUsers,requests:vRequests,log:vLog};
 
 function nfHTML(){return '<div class="panel nf"><div class="code404">404</div><h1>Page not found</h1><p class="lead">The page “'+esc(st.nf)+'” does not exist in this system. It may have been moved, or the address may be mistyped.</p><div class="acts"><button class="btn" data-v="'+VIEWS[st.user.role][0][0]+'">Go to my dashboard</button></div></div>';}
 function crash(err){
@@ -995,6 +1116,10 @@ async function doLogin(){
     authData=await authResponse.json().catch(function(){return {};});
     serverUser=authData.user||null;
   } catch(authError) { authResponse=null; }
+  if(authResponse&&authResponse.status===403&&authData.code==="ACCOUNT_DISABLED"){
+    st.lpw="";st.lerr=authData.error||"This account is disabled. Submit an account reactivation request.";
+    render();return;
+  }
   if(!authResponse||!authResponse.ok||!serverUser||serverUser.role!==st.lrole){fail();return;}
   if(!u){
     u={id:serverUser.username,name:serverUser.full_name,role:serverUser.role,unit:serverUser.role==="student"?programText(serverUser.program):serverUser.program||""};
@@ -1114,6 +1239,10 @@ document.addEventListener("click",function(e){
   if(d.gobid){gotoBooking(d.gobid);return;}
   if(d.mailrefresh&&u.role==="admin"){refreshMail(true);return;}
   if(d.retrymail&&u.role==="admin"){retryMail(d.retrymail);return;}
+  if(d.requestAction&&d.requestId&&u.role==="admin"){reviewRequest(d.requestId,d.requestAction);return;}
+  if(d.retryAdminEmail&&u.role==="admin"){retryRequestEmail(d.retryAdminEmail,true);return;}
+  if(d.retryUserEmail&&u.role==="admin"){retryRequestEmail(d.retryUserEmail,false);return;}
+  if(d.refreshRequests&&u.role==="admin"){st.accountRequestsAt=0;refreshAccountRequests(true);return;}
   if(d.v){route(d.v);return;}
   if(d.f&&canView("book")){st.fac=d.f;st.form.sj="";st.date=null;st.time=null;st.err="";st.errScope="";render();}
   else if(d.d&&canView("book")){st.date=d.d;st.time=null;st.err="";st.errScope="";render();}
@@ -1138,7 +1267,7 @@ document.addEventListener("click",function(e){
   else if(d.ok||d.no){b=getB(d.ok||d.no);if(u.role==="faculty"&&b&&b.fid===u.fid&&b.status==="pending"){var yes=!!d.ok;decide(b.id,yes?"confirmed":"declined");toast(yes?"Consultation confirmed":"Request declined");}}
   else if(d.appr||d.keep){b=getB(d.appr||d.keep);if(u.role==="faculty"&&b&&b.fid===u.fid&&b.req){resolveReq(b.id,!!d.appr);}}
   else if(d.clrf&&u.role==="admin"){var K={bookings:{as:"all",af:"all",brf:"all",bpf:"all",q:""},log:{lq:"",lrf:"all",lpf:"all"},users:{uq:"",urf:"all",upf:"all"}}[d.clrf];if(K){Object.keys(K).forEach(function(k){st[k]=K[k];});var pageKey={bookings:"allBookings",log:"activityLog",users:"accounts"}[d.clrf];if(pageKey)st.pages[pageKey]=1;render();}}
-  else if(d.tog){id=d.tog;if(u.role==="admin"&&id!==u.id&&uById(id)){disabled[id]=!disabled[id];if(!disabled[id])delete disabled[id];put(DKEY,disabled);logEv(disabled[id]?"Account disabled":"Account enabled",id);render();toast("Account updated");}}
+  else if(d.tog){id=d.tog;if(u.role==="admin"&&id!==u.id&&uById(id))toggleAccountStatus(id);}
   else if(el.id==="impclr"&&u.role==="admin"){st.imp=null;st.impSeq=(st.impSeq||0)+1;render();}
   else if(el.id==="impgo"&&u.role==="admin"){startImport();}
   else if(el.id==="go"&&u.role==="student"){

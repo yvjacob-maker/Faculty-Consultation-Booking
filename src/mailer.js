@@ -82,6 +82,141 @@ function signInUrl() {
   return `${mailSettings().baseUrl}/`;
 }
 
+function resetPasswordUrl(token) {
+  return `${mailSettings().baseUrl}/reset-password?token=${encodeURIComponent(token)}`;
+}
+
+async function sendAccountRequestNotification({ to, username, email, requestType, reason }) {
+  const settings = mailSettings();
+  if (!isMailConfigured()) {
+    const error = new Error('Email service is not configured. Set SMTP_HOST and MAIL_FROM in .env.');
+    error.code = 'EMAIL_NOT_CONFIGURED';
+    throw error;
+  }
+  if (!to) {
+    const error = new Error('No admin email address is configured. Set ADMIN_EMAIL or add an email to an administrator account.');
+    error.code = 'ADMIN_EMAIL_NOT_CONFIGURED';
+    throw error;
+  }
+  const typeLabel = requestType === 'forgot_password' ? 'Forgot password' : 'Account reactivation';
+  const text = [
+    'A new CCS Consultation account request is awaiting review.',
+    '',
+    `User ID: ${username}`,
+    `Registered email supplied: ${email}`,
+    `Request type: ${typeLabel}`,
+    `Account verification: ${email ? 'Review the registered account details in the admin dashboard.' : 'Unverified'}`,
+    '',
+    'Reason:',
+    reason,
+    '',
+    'Review it in the Account Requests section of the admin dashboard.'
+  ].join('\n');
+  const html = `<!doctype html><html lang="en"><body style="font-family:Arial,Helvetica,sans-serif;color:#12213d">
+    <h2>CCS account request</h2>
+    <p>A new account request is awaiting review.</p>
+    <p><b>User ID:</b> ${escapeHtml(username)}<br>
+    <b>Registered email supplied:</b> ${escapeHtml(email)}<br>
+    <b>Request type:</b> ${escapeHtml(typeLabel)}</p>
+    <p><b>Reason</b><br>${escapeHtml(reason)}</p>
+    <p>Review it in the Account Requests section of the admin dashboard.</p>
+  </body></html>`;
+  const info = await getTransport().sendMail({
+    from: settings.from,
+    to,
+    subject: `CCS account request: ${typeLabel}`,
+    text,
+    html
+  });
+  return { messageId: info.messageId || '' };
+}
+
+async function sendAccountRequestDecision({ to, name, username, requestType, status }) {
+  const settings = mailSettings();
+  if (!isMailConfigured()) {
+    const error = new Error('Email service is not configured. Set SMTP_HOST and MAIL_FROM in .env.');
+    error.code = 'EMAIL_NOT_CONFIGURED';
+    throw error;
+  }
+  const typeLabel = requestType === 'forgot_password' ? 'password reset' : 'account reactivation';
+  const approved = status === 'approved';
+  const text = [
+    `Hello ${name || 'there'},`,
+    '',
+    `Your ${typeLabel} request for User ID ${username} was ${approved ? 'approved' : 'rejected'}.`,
+    '',
+    approved && requestType === 'account_reactivation'
+      ? 'Your account has been reactivated. You can now sign in.'
+      : approved
+        ? 'Use the secure password reset link in the separate email sent to you. The link expires shortly and can only be used once.'
+        : 'If you still need help, contact the CCS Admin Office.',
+    '',
+    'College of Computer Studies',
+    'Camarines Sur Polytechnic Colleges'
+  ].join('\n');
+  const safeName = escapeHtml(name || 'there');
+  const safeUsername = escapeHtml(username);
+  const html = `<!doctype html><html lang="en"><body style="font-family:Arial,Helvetica,sans-serif;color:#12213d">
+    <p>Hello ${safeName},</p>
+    <p>Your ${escapeHtml(typeLabel)} request for User ID <b>${safeUsername}</b> was <b>${approved ? 'approved' : 'rejected'}</b>.</p>
+    <p>${approved && requestType === 'account_reactivation'
+      ? 'Your account has been reactivated. You can now sign in.'
+      : approved
+        ? 'Use the secure password reset link in the separate email sent to you. The link expires shortly and can only be used once.'
+        : 'If you still need help, contact the CCS Admin Office.'}</p>
+    <p>College of Computer Studies<br>Camarines Sur Polytechnic Colleges</p>
+  </body></html>`;
+  const info = await getTransport().sendMail({
+    from: settings.from,
+    to,
+    subject: `CCS account request ${approved ? 'approved' : 'rejected'}`,
+    text,
+    html
+  });
+  return { messageId: info.messageId || '' };
+}
+
+async function sendPasswordResetEmail({ to, name, username, token, expiresAt }) {
+  const settings = mailSettings();
+  if (!isMailConfigured()) {
+    const error = new Error('Email service is not configured. Set SMTP_HOST and MAIL_FROM in .env.');
+    error.code = 'EMAIL_NOT_CONFIGURED';
+    throw error;
+  }
+  const link = resetPasswordUrl(token);
+  const expires = new Date(expiresAt);
+  const expiresText = Number.isNaN(expires.getTime()) ? String(expiresAt) : expires.toUTCString();
+  const safeName = escapeHtml(name || 'there');
+  const safeUsername = escapeHtml(username);
+  const safeLink = escapeHtml(link);
+  const safeExpires = escapeHtml(expiresText);
+  const text = [
+    `Hello ${name || 'there'},`,
+    '',
+    `A password reset was approved for User ID ${username}.`,
+    'Set a new password using this one-time link:',
+    link,
+    '',
+    `This link expires on ${expiresText} and can only be used once.`,
+    'If you did not request this, contact the CCS Admin Office.'
+  ].join('\n');
+  const html = `<!doctype html><html lang="en"><body style="font-family:Arial,Helvetica,sans-serif;color:#12213d">
+    <p>Hello ${safeName},</p>
+    <p>A password reset was approved for User ID <b>${safeUsername}</b>.</p>
+    <p><a href="${safeLink}">Set a new password</a></p>
+    <p>This link expires on <b>${safeExpires}</b> and can only be used once.</p>
+    <p>If you did not request this, contact the CCS Admin Office.</p>
+  </body></html>`;
+  const info = await getTransport().sendMail({
+    from: settings.from,
+    to,
+    subject: 'Reset your CCS Consultation password',
+    text,
+    html
+  });
+  return { messageId: info.messageId || '' };
+}
+
 // Current account-creation flow: the account is active immediately, but the
 // recipient must replace this temporary password at first sign-in.
 async function sendCredentialsEmail({ to, name, username, password }) {
@@ -241,6 +376,10 @@ module.exports = {
   mailSettings,
   sendSetupEmail,
   sendCredentialsEmail,
+  sendAccountRequestNotification,
+  sendAccountRequestDecision,
+  sendPasswordResetEmail,
   setupUrl,
+  resetPasswordUrl,
   signInUrl
 };

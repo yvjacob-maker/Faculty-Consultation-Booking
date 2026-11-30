@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title><%= title %></title>
+<link rel="stylesheet" href="/css/styles.css">
+<style>
+  body{min-height:100dvh}
+  .request-shell{display:grid;place-items:center;min-height:100dvh;padding:26px 18px}
+  .request-card{width:100%;max-width:560px;padding:30px}
+  .request-brand{display:flex;align-items:center;gap:13px;margin-bottom:20px}
+  .request-brand .seal{width:54px;height:54px;margin:0;flex:none}
+  .request-brand small{display:block;color:var(--gold);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+  .request-brand b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:1.02rem;line-height:1.25}
+  .request-card h1{font-size:1.55rem}
+  .request-card>.sub{margin:0 0 16px}
+  .request-card textarea{min-height:120px;resize:vertical}
+  .request-legal{text-align:center;color:var(--mute);font-size:.78rem;margin:16px 0 0}
+  .request-status{padding:10px 12px;border-radius:8px;background:var(--hl);margin-top:12px}
+  .request-status[hidden]{display:none}
+  .request-honeypot{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+  @media(max-width:480px){.request-card{padding:22px}}
+</style>
+</head>
+<body>
+<main class="request-shell">
+  <section class="panel request-card" aria-labelledby="requestTitle">
+    <div class="request-brand">
+      <img class="seal" src="/assets/seal.png" alt="Camarines Sur Polytechnic Colleges seal">
+      <div>
+        <small>College of Computer Studies</small>
+        <b>Faculty Consultation Booking System</b>
+      </div>
+    </div>
+    <h1 id="requestTitle">Account request</h1>
+    <p class="sub">Submit a request to the CCS Admin Office. For your security, password resets and reactivation are reviewed before approval.</p>
+    <form id="requestForm" novalidate>
+      <label for="requestUser">User ID</label>
+      <input id="requestUser" name="username" maxlength="191" autocomplete="username" required>
+      <label for="requestEmail">Registered email</label>
+      <input id="requestEmail" name="email" type="email" maxlength="254" autocomplete="email" required>
+      <label for="requestType">Request type</label>
+      <select id="requestType" name="requestType" required>
+        <option value="" selected disabled>Select a request</option>
+        <option value="forgot_password">Forgot Password</option>
+        <option value="account_reactivation">Account Reactivation</option>
+      </select>
+      <label for="requestReason">Reason</label>
+      <textarea id="requestReason" name="reason" minlength="10" maxlength="1000" required aria-describedby="reasonHelp"></textarea>
+      <p class="help" id="reasonHelp">Provide at least 10 characters so the Admin can verify your request.</p>
+      <label class="request-honeypot" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label>
+      <p class="err" id="requestError" role="alert" aria-live="polite"></p>
+      <div class="request-status" id="requestSuccess" role="status" hidden></div>
+      <button class="btn full" id="requestSubmit" type="submit">Submit request</button>
+    </form>
+    <a class="btn full ghost" href="/">Back to sign in</a>
+    <p class="request-legal">College of Computer Studies · Camarines Sur Polytechnic Colleges</p>
+  </section>
+</main>
+<script>
+(function(){
+  var form=document.getElementById('requestForm');
+  var button=document.getElementById('requestSubmit');
+  var error=document.getElementById('requestError');
+  var success=document.getElementById('requestSuccess');
+  var honeypot=form.elements.namedItem('website');
+  form.addEventListener('submit',async function(event){
+    event.preventDefault();
+    error.textContent='';
+    success.hidden=true;
+    if(honeypot.value)return;
+    if(!form.reportValidity())return;
+    button.disabled=true;
+    button.textContent='Submitting…';
+    try{
+      var response=await fetch('/api/account-requests',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          username:form.username.value,
+          email:form.email.value,
+          requestType:form.requestType.value,
+          reason:form.reason.value
+        })
+      });
+      var data=await response.json().catch(function(){return {};});
+      if(!response.ok&&data.requestId){
+        form.reset();
+        success.textContent=data.error||'Your request was saved, but the admin notification could not be sent.';
+        success.hidden=false;
+        return;
+      }
+      if(!response.ok)throw new Error(data.error||'Your request could not be submitted.');
+      form.reset();
+      success.textContent=data.message||'Your request was submitted to the CCS Admin Office.';
+      success.hidden=false;
+    }catch(requestError){
+      error.textContent=requestError.message||'Your request could not be submitted.';
+    }finally{
+      button.disabled=false;
+      button.textContent='Submit request';
+    }
+  });
+})();
+</script>
+</body>
+</html>

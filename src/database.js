@@ -92,12 +92,20 @@ async function migrate() {
       email VARCHAR(255),
       password_set TINYINT NOT NULL DEFAULT 1,
       must_change_password TINYINT NOT NULL DEFAULT 0,
+      is_disabled TINYINT NOT NULL DEFAULT 0,
       created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       UNIQUE KEY idx_accounts_username (username),
       UNIQUE KEY idx_accounts_email (email),
       KEY idx_accounts_role (role)
     ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
   `);
+  const accountColumns = await allAsync(
+    'SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?',
+    [database, 'accounts']
+  );
+  if (!accountColumns.some(column => column.COLUMN_NAME === 'is_disabled')) {
+    await execAsync('ALTER TABLE accounts ADD COLUMN is_disabled TINYINT NOT NULL DEFAULT 0');
+  }
   await execAsync(`
     UPDATE accounts
     SET program = CASE
@@ -123,6 +131,50 @@ async function migrate() {
       KEY idx_setup_tokens_expiry (expires_at),
       CONSTRAINT fk_setup_tokens_account FOREIGN KEY (account_id)
         REFERENCES accounts(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+  `);
+  await execAsync(`
+    CREATE TABLE IF NOT EXISTS account_requests (
+      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      account_id BIGINT UNSIGNED NULL,
+      username VARCHAR(191) NOT NULL,
+      email VARCHAR(255) NOT NULL,
+      request_type ENUM('forgot_password','account_reactivation') NOT NULL,
+      reason TEXT NOT NULL,
+      account_verified TINYINT NOT NULL DEFAULT 0,
+      requester_ip_hash CHAR(64) NOT NULL,
+      status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+      admin_email_status ENUM('pending','sent','failed') NOT NULL DEFAULT 'pending',
+      admin_email_error TEXT,
+      user_email_status ENUM('pending','sent','failed') NULL,
+      user_email_error TEXT,
+      reviewed_by VARCHAR(191),
+      reviewed_at VARCHAR(64),
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_account_requests_status (status, created_at),
+      KEY idx_account_requests_account (account_id),
+      KEY idx_account_requests_rate (requester_ip_hash, created_at),
+      CONSTRAINT fk_account_requests_account FOREIGN KEY (account_id)
+        REFERENCES accounts(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+  `);
+  await execAsync(`
+    CREATE TABLE IF NOT EXISTS account_password_reset_tokens (
+      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      account_id BIGINT UNSIGNED NOT NULL,
+      request_id BIGINT UNSIGNED NOT NULL,
+      token_hash CHAR(64) NOT NULL,
+      expires_at VARCHAR(64) NOT NULL,
+      used_at VARCHAR(64),
+      revoked_at VARCHAR(64),
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY idx_password_reset_tokens_hash (token_hash),
+      KEY idx_password_reset_tokens_account (account_id),
+      KEY idx_password_reset_tokens_request (request_id),
+      CONSTRAINT fk_password_reset_tokens_account FOREIGN KEY (account_id)
+        REFERENCES accounts(id) ON DELETE CASCADE,
+      CONSTRAINT fk_password_reset_tokens_request FOREIGN KEY (request_id)
+        REFERENCES account_requests(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
   `);
   await execAsync(`

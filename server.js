@@ -76,7 +76,16 @@ app.use('/uploads', express.static(UPLOAD_DIR, {
 
 function requireLogin(req, res, next) {
   if (!req.session.user) return res.status(401).json({ error: 'Please log in first.' });
-  next();
+  db.get('SELECT is_disabled FROM accounts WHERE id = ?', [req.session.user.id], (err, account) => {
+    if (err) return res.status(500).json({ error: 'Could not verify account status.' });
+    if (!account || account.is_disabled) {
+      return req.session.destroy(() => {
+        res.clearCookie('connect.sid');
+        res.status(403).json({ error: 'This account is disabled or no longer exists.' });
+      });
+    }
+    next();
+  });
 }
 function requirePasswordCurrent(req, res, next) {
   if (req.session.user && req.session.user.mustChangePassword) {
@@ -98,12 +107,16 @@ function requireRole(...roles) {
         code: 'PASSWORD_CHANGE_REQUIRED'
       });
     }
-    next();
+    requireLogin(req, res, next);
   };
 }
 
 
 app.get('/', (req, res) => res.render('index', { title: 'CCS Faculty Consultation Booking' }));
+app.get('/account-request', (req, res) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  res.render('account-request', { title: 'Account request | CCS Consultation' });
+});
 app.get('/api/health', (req, res) => res.json({ status: 'ok', database: 'mysql' }));
 
 // The existing rich client keeps its current data model. This compatibility API
@@ -250,11 +263,22 @@ app.post('/api/login', (req, res) => {
   if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password) {
     return res.status(400).json({ error: 'Username and password are required.' });
   }
-  db.get('SELECT id, full_name, username, password_hash, password_set, must_change_password, role, program, email FROM accounts WHERE username = ?', [username.trim()], (err, user) => {
+  db.get('SELECT id, full_name, username, password_hash, password_set, must_change_password, is_disabled, role, program, email FROM accounts WHERE username = ?', [username.trim()], (err, user) => {
     if (err) return res.status(500).json({ error: 'Could not verify login.' });
     if (!user || !user.password_set) return res.status(401).json({ error: 'Invalid username or password.' });
     bcrypt.compare(password, user.password_hash, (compareErr, valid) => {
       if (compareErr || !valid) return res.status(401).json({ error: 'Invalid username or password.' });
+      if (user.is_disabled) {
+        db.run('INSERT INTO activity_logs (actor, action, details) VALUES (?, ?, ?)', [
+          user.username,
+          'Blocked sign-in',
+          'Sign-in blocked because the account is disabled'
+        ]);
+        return res.status(403).json({
+          error: 'This account is disabled. Submit an account reactivation request to the CCS Admin Office.',
+          code: 'ACCOUNT_DISABLED'
+        });
+      }
       req.session.regenerate((sessionErr) => {
         if (sessionErr) return res.status(500).json({ error: 'Could not start a session.' });
         req.session.user = {
@@ -276,7 +300,43 @@ app.post('/api/login', (req, res) => {
     });
   });
 });
-app.get('/api/session', (req, res) => res.json({ user: req.session.user || null }));
+app.post('/api/account-requests', wrap(async (req, res) => {
+  const origin = req.get('origin');
+  if (origin) {
+    try {
+      if (new URL(origin).origin !== `${req.protocol}://${req.get('host')}`) {
+        return res.status(403).json({ error: 'Account requests must be submitted from this site.' });
+      }
+    } catch (error) {
+      return res.status(403).json({ error: 'Account requests must be submitted from this site.' });
+    }
+  }
+  const result = await accounts.createAccountRequest({
+    username: req.body.username,
+    email: req.body.email,
+    requestType: req.body.requestType,
+    reason: req.body.reason,
+    ip: req.ip
+  });
+  res.set('Cache-Control', 'no-store');
+  res.status(201).json({
+    message: 'Your request was submitted to the CCS Admin Office.',
+    requestId: result.requestId
+  });
+}));
+app.get('/api/session', (req, res) => {
+  if (!req.session.user) return res.json({ user: null });
+  db.get('SELECT is_disabled FROM accounts WHERE id = ?', [req.session.user.id], (err, account) => {
+    if (err) return res.status(500).json({ error: 'Could not verify account status.' });
+    if (!account || account.is_disabled) {
+      return req.session.destroy(() => {
+        res.clearCookie('connect.sid');
+        res.json({ user: null });
+      });
+    }
+    res.json({ user: req.session.user });
+  });
+});
 app.post('/api/logout', (req, res) => {
   const actor = req.session.user ? req.session.user.username : 'Unknown';
   req.session.destroy((err) => {
@@ -338,7 +398,7 @@ app.get('/api/activity-logs', requireRole('administrator'), (req, res) => {
   });
 });
 app.get('/api/accounts', requireRole('administrator'), (req, res) => {
-  db.all('SELECT id, full_name, username, role, program, email, password_set, created_at FROM accounts ORDER BY full_name', [], (err, rows) => {
+  db.all('SELECT id, full_name, username, role, program, email, password_set, is_disabled, created_at FROM accounts ORDER BY full_name', [], (err, rows) => {
     if (err) return res.status(500).json({ error: 'Could not load accounts.' });
     res.json(rows);
   });
@@ -360,6 +420,42 @@ app.post('/api/accounts', requireRole('administrator'), wrap(async (req, res) =>
     account: created,
     emailStatus: 'pending'
   });
+}));
+app.get('/api/admin/account-requests', requireRole('administrator'), wrap(async (req, res) => {
+  const requests = await accounts.listAccountRequests();
+  res.set('Cache-Control', 'no-store');
+  res.json({ requests });
+}));
+app.patch('/api/admin/account-requests/:id', requireRole('administrator'), wrap(async (req, res) => {
+  const result = await accounts.reviewAccountRequest({
+    requestId: req.params.id,
+    status: req.body.status,
+    actor: req.session.user.username
+  });
+  res.set('Cache-Control', 'no-store');
+  res.json(result);
+}));
+app.post('/api/admin/account-requests/:id/notify-admin', requireRole('administrator'), wrap(async (req, res) => {
+  const result = await accounts.notifyAdminOfAccountRequest(req.params.id);
+  res.set('Cache-Control', 'no-store');
+  res.json(result);
+}));
+app.post('/api/admin/account-requests/:id/retry-notification', requireRole('administrator'), wrap(async (req, res) => {
+  const result = await accounts.retryAccountRequestUserNotification(req.params.id);
+  res.set('Cache-Control', 'no-store');
+  res.json(result);
+}));
+app.post('/api/admin/accounts/:username/status', requireRole('administrator'), wrap(async (req, res) => {
+  if (String(req.params.username).toLowerCase() === String(req.session.user.username).toLowerCase()) {
+    return res.status(400).json({ error: 'You cannot disable or enable your own administrator account.' });
+  }
+  const result = await accounts.setAccountDisabled({
+    username: req.params.username,
+    disabled: req.body.disabled,
+    actor: req.session.user.username
+  });
+  res.set('Cache-Control', 'no-store');
+  res.json({ message: 'Account status updated.', ...result });
 }));
 
 app.post('/api/admin/accounts/import/preview', requireRole('administrator'), wrap(async (req, res) => {
@@ -451,6 +547,41 @@ app.post('/api/setup-password', wrap(async (req, res) => {
   res.json({ message: 'Password created. You can now sign in.', username: result.username });
 }));
 
+app.get('/reset-password', wrap(async (req, res) => {
+  const token = String(req.query.token || '');
+  const info = await accounts.getPasswordResetTokenInfo(token);
+  const messages = {
+    invalid: 'This password reset link is invalid.',
+    used: 'This password reset link has already been used.',
+    revoked: 'This password reset link was replaced by a newer request.',
+    expired: 'This password reset link has expired. Contact the CCS Admin Office to request another.'
+  };
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'");
+  res.status(info.valid ? 200 : 400).render('setup', {
+    title: 'Reset your CCS account password',
+    valid: info.valid,
+    isReset: true,
+    token: info.valid ? token : '',
+    username: info.valid ? info.username : '',
+    fullName: info.valid ? info.fullName : '',
+    expiresAt: info.valid ? info.expiresAt : '',
+    message: info.valid ? '' : messages[info.reason] || messages.invalid
+  });
+}));
+
+app.post('/api/reset-password', wrap(async (req, res) => {
+  const result = await accounts.resetPasswordWithToken({
+    token: req.body.token,
+    password: req.body.password
+  });
+  res.set('Cache-Control', 'no-store');
+  res.json({ message: 'Password reset. You can now sign in.', username: result.username });
+}));
+
 app.get('/setup', wrap(async (req, res) => {
   const token = String(req.query.token || '');
   const info = await accounts.getSetupTokenInfo(token);
@@ -468,6 +599,7 @@ app.get('/setup', wrap(async (req, res) => {
   res.status(info.valid ? 200 : 400).render('setup', {
     title: 'Set up your CCS account',
     valid: info.valid,
+    isReset: false,
     token: info.valid ? token : '',
     username: info.valid ? info.username : '',
     fullName: info.valid ? info.fullName : '',
@@ -571,7 +703,11 @@ app.post('/api/chat-upload', requireLogin, requirePasswordCurrent, express.raw({
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'The file is too large. Photos and videos must be 30 MB or smaller.' });
-  if (err && err.status) return res.status(err.status).json({ error: err.message });
+  if (err && err.status) {
+    const body = { error: err.message };
+    if (err.requestId) body.requestId = err.requestId;
+    return res.status(err.status).json(body);
+  }
   console.error(err);
   res.status(500).json({ error: 'An unexpected server error occurred.' });
 });
