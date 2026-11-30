@@ -370,8 +370,8 @@ async function createAccountRequest({ username, email, requestType, reason, ip }
   const details = clean(reason);
   if (!userId || userId.length > 191) throw httpError(400, 'Enter a valid User ID (191 characters or fewer).');
   if (!validEmail(address) || !emailDomainApproved(address)) throw httpError(400, 'Enter a valid registered email address.');
-  if (!['forgot_password', 'account_reactivation'].includes(type)) {
-    throw httpError(400, 'Select Forgot Password or Account Reactivation.');
+  if (!['forgot_password', 'account_reactivation', 'other_concerns'].includes(type)) {
+    throw httpError(400, 'Select Forgot Password, Account Reactivation, or Other Concerns.');
   }
   if (details.length < 10 || details.length > 1000) {
     throw httpError(400, 'Enter a reason between 10 and 1,000 characters.');
@@ -531,7 +531,7 @@ async function reviewAccountRequest({ requestId, status, actor }) {
     request.full_name = account && account.full_name;
     request.account_email = account && account.email;
     request.is_disabled = account && account.is_disabled;
-    if (status === 'approved' && (!request.account_id || !request.account_verified ||
+    if (request.request_type !== 'other_concerns' && status === 'approved' && (!request.account_id || !request.account_verified ||
         normalizeEmail(request.account_email) !== normalizeEmail(request.email))) {
       throw httpError(409, 'The supplied User ID and email do not match a current account. Reject this request or verify the account details first.');
     }

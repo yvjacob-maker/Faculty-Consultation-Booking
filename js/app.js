@@ -684,7 +684,11 @@ function vRequests(){
     return h+'<div class="panel"><p class="sub">'+(st.accountRequestsBusy?"Loading account requests…":"No account requests loaded.")+'</p></div>';
   }
   var requestRows=rows.map(function(r){
-    var type=r.request_type==="forgot_password"?"Forgot Password":"Account Reactivation";
+    var type=r.request_type==="forgot_password"
+      ?"Forgot Password"
+      :r.request_type==="account_reactivation"
+        ?"Account Reactivation"
+        :"Other Concerns";
     var account=r.full_name?'<b>'+esc(r.full_name)+'</b><div class="sub">'+esc(r.username)+'</div>':'<b>'+esc(r.username)+'</b><div class="sub">No matching account</div>';
     var verified=r.account_verified?'<span class="st s-confirmed">Matched</span>':'<span class="st s-declined">Unverified</span>';
     var action="—";

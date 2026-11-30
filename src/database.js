@@ -139,7 +139,7 @@ async function migrate() {
       account_id BIGINT UNSIGNED NULL,
       username VARCHAR(191) NOT NULL,
       email VARCHAR(255) NOT NULL,
-      request_type ENUM('forgot_password','account_reactivation') NOT NULL,
+      request_type ENUM('forgot_password','account_reactivation','other_concerns') NOT NULL,
       reason TEXT NOT NULL,
       account_verified TINYINT NOT NULL DEFAULT 0,
       requester_ip_hash CHAR(64) NOT NULL,
@@ -158,6 +158,9 @@ async function migrate() {
         REFERENCES accounts(id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
   `);
+  await execAsync(
+    "ALTER TABLE account_requests MODIFY request_type ENUM('forgot_password','account_reactivation','other_concerns') NOT NULL"
+  );
   await execAsync(`
     CREATE TABLE IF NOT EXISTS account_password_reset_tokens (
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,

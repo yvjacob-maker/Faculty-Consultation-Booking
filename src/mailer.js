@@ -98,7 +98,11 @@ async function sendAccountRequestNotification({ to, username, email, requestType
     error.code = 'ADMIN_EMAIL_NOT_CONFIGURED';
     throw error;
   }
-  const typeLabel = requestType === 'forgot_password' ? 'Forgot password' : 'Account reactivation';
+  const typeLabel = requestType === 'forgot_password'
+    ? 'Forgot password'
+    : requestType === 'account_reactivation'
+      ? 'Account reactivation'
+      : 'Other concerns';
   const text = [
     'A new CCS Consultation account request is awaiting review.',
     '',
@@ -138,7 +142,11 @@ async function sendAccountRequestDecision({ to, name, username, requestType, sta
     error.code = 'EMAIL_NOT_CONFIGURED';
     throw error;
   }
-  const typeLabel = requestType === 'forgot_password' ? 'password reset' : 'account reactivation';
+  const typeLabel = requestType === 'forgot_password'
+    ? 'password reset'
+    : requestType === 'account_reactivation'
+      ? 'account reactivation'
+      : 'other concerns';
   const approved = status === 'approved';
   const text = [
     `Hello ${name || 'there'},`,
