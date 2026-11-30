@@ -24,11 +24,11 @@ var USERS=[
  {id:"F-1008",name:"Prof. Michael Torres",role:"faculty",fid:"f8",unit:"IT Instructor",pw:"F@gRR9bVY@#k"},
  {id:"F-1009",name:"Prof. Andrea Flores",role:"faculty",fid:"f9",unit:"IT Instructor",pw:"Y75ME*25ks4F"},
  {id:"F-1010",name:"Prof. Robert Dela Cruz",role:"faculty",fid:"f10",unit:"CCS Dean",pw:"icr2Cfq%$s3y"},
- {id:"2024-0101",name:"Adrian Cay",role:"student",unit:"BS Computer Science",pw:"nG$Tx$5w5Yjc"},
- {id:"2024-0102",name:"Yvonne Jacob",role:"student",unit:"BS Information Technology",pw:"m#F*FNFrRM8o"},
- {id:"2024-0103",name:"Sandy Ballecer",role:"student",unit:"BS Information Technology",pw:"ca!7$7mcPMjB"},
- {id:"2024-0104",name:"Jonabel Ibo",role:"student",unit:"BS Information System",pw:"G$JxhsU2ggkS"},
- {id:"2024-0105",name:"Joena Tucio",role:"student",unit:"BS Computer Science",pw:"%nHs9kMo!y2p"}
+ {id:"2024-0101",name:"Adrian Cay",role:"student",unit:"BSCS",pw:"nG$Tx$5w5Yjc"},
+ {id:"2024-0102",name:"Yvonne Jacob",role:"student",unit:"BSIT",pw:"m#F*FNFrRM8o"},
+ {id:"2024-0103",name:"Sandy Ballecer",role:"student",unit:"BSIT",pw:"ca!7$7mcPMjB"},
+ {id:"2024-0104",name:"Jonabel Ibo",role:"student",unit:"BSIS",pw:"G$JxhsU2ggkS"},
+ {id:"2024-0105",name:"Joena Tucio",role:"student",unit:"BSCS",pw:"%nHs9kMo!y2p"}
 ];
 var ROLE={student:"Student",faculty:"Faculty",admin:"Administrator"};
 var MODES={chat:"Chat",online:"Google Meet (online)",face:"Face to face"};
@@ -425,10 +425,10 @@ function vDash(){
   return h+logTbl(logs.slice().reverse().slice(0,6));
 }
 function mq(b){var q=(st.q||"").trim().toLowerCase();if(!q)return true;var f=fById(b.fid);return [b.ref,b.name,b.sid,f.name,b.topic,b.concern,MODES[b.mode||"face"],b.status].join(" ").toLowerCase().indexOf(q)>-1;}
-var PROGRAMS=["BS Computer Science","BS Information Technology","BS Information System","Bachelor of Library and Information Science"];
+var PROGRAMS=["BSIT","BSIS","BSCS","BLIS"];
 var ROLEOPTS=[["all","All roles"],["student","Student"],["faculty","Faculty"],["admin","Administrator"]];
 var PROGOPTS=[["all","All programs"]].concat(PROGRAMS.map(function(x){return [x,x];}));
-function progOf(unit){var t=String(unit||"").toLowerCase();if(/library/.test(t))return PROGRAMS[3];if(/computer science/.test(t))return PROGRAMS[0];if(/information technology/.test(t))return PROGRAMS[1];if(/information system/.test(t))return PROGRAMS[2];return "";}
+function progOf(unit){var t=String(unit||"").trim().toUpperCase();if(t==="BLIS"||/LIBRARY/.test(t))return "BLIS";if(t==="BSCS"||/COMPUTER SCIENCE/.test(t))return "BSCS";if(t==="BSIT"||/INFORMATION TECHNOLOGY/.test(t))return "BSIT";if(t==="BSIS"||/INFORMATION SYSTEM/.test(t))return "BSIS";return "";}
 function lastActor(b){var e=logs.filter(function(x){return x.d===b.ref;}).sort(function(a,c){return a.t<c.t?1:-1;})[0];return e?e.ro:"";}
 function logUser(e){return (e.uid&&uById(e.uid))||USERS.filter(function(x){return x.name===e.u;})[0];}
 function fbar(qk,qid,ph,filters,clr){return '<div class="tb fbar"><div class="fsearch"><label for="'+qid+'">Search</label><input id="'+qid+'" type="search" data-q="'+qk+'" placeholder="'+ph+'" value="'+esc(st[qk]||"")+'" autocomplete="off"></div>'+filters+'<button type="button" class="btn sm ghost fclr" data-clrf="'+clr+'">Clear filters</button></div>';}
@@ -693,7 +693,7 @@ function pwPanel(){
 function impPanel(){
   var s=st.imp,h='<div class="panel"><h2>Bulk import accounts</h2><p class="sub" style="margin-top:0">Add many students or faculty at once. Accepted files: CSV, TSV, TXT, JSON or Excel (.xlsx, .xls). The first row must be a header with <span class="mono">id, name, email</span> and optionally <span class="mono">role, program, subject</span>. Use the school format <span class="mono">first-two-letters-of-first-name.lastname@my.cspc.edu.ph</span>, e.g. <span class="mono">ma.santos@my.cspc.edu.ph</span>. Do not include passwords: every new account receives a temporary password by email and must change it on first sign-in.</p><div class="tb">'+sel("impRole",st.impRole,[["student","Student"],["faculty","Faculty"],["admin","Administrator"]],"")+'</div>';
   h+='<div class="drop" id="dz"><p><b>Drop a file here</b></p><p class="sub">or</p><label class="btn sm ghost" for="fi" style="margin:0;display:inline-block;cursor:pointer">Choose a file</label><input type="file" id="fi" hidden accept=".csv,.tsv,.txt,.json,.xlsx,.xls"></div>';
-  h+='<details><summary>Example CSV</summary><pre class="mono">id,name,email,role,program,subject\n2024-0201,Ana Reyes,an.reyes@my.cspc.edu.ph,student,BS Information Technology,\n2024-0202,Mark Dela Cruz,ma.delacruz@my.cspc.edu.ph,student,BS Computer Science,\nF-1011,Prof. Lea Cruz,le.cruz@my.cspc.edu.ph,faculty,IT Instructor,Operating Systems; Computer Architecture</pre></details>';
+  h+='<details><summary>Example CSV</summary><pre class="mono">id,name,email,role,program,subject\n2024-0201,Ana Reyes,an.reyes@my.cspc.edu.ph,student,BSIT,\n2024-0202,Mark Dela Cruz,ma.delacruz@my.cspc.edu.ph,student,BSCS,\nF-1011,Prof. Lea Cruz,le.cruz@my.cspc.edu.ph,faculty,IT Instructor,Operating Systems; Computer Architecture</pre></details>';
   if(s){
     if(s.err)h+='<div class="import-summary import-summary-error" role="alert"><b>Could not preview '+esc(s.name)+'.</b><div>'+esc(s.err)+'</div></div><div class="acts"><button class="btn ghost" id="impclr">Clear</button></div>';
     else if(s.loading)h+='<p class="sub" style="margin:12px 0 6px">Checking <b>'+esc(s.name)+'</b> against the existing accounts…</p>';
@@ -755,7 +755,7 @@ async function addAcct(f){
   }
 }
 function vUsers(){
-  var A=st.aform||{aid:"",aname:"",arole:"student",aunit:PROGRAMS[0],asub:"",aemail:""},isF=A.arole==="faculty",q=(st.uq||"").trim().toLowerCase();
+  var A=st.aform||{aid:"",aname:"",arole:"",aunit:"",asub:"",aemail:""},isF=A.arole==="faculty",q=(st.uq||"").trim().toLowerCase();
   var list=USERS.filter(function(u){
     if(st.urf!=="all"&&u.role!==st.urf)return false;
     if(st.upf!=="all"&&progOf(u.unit)!==st.upf)return false;
@@ -764,7 +764,7 @@ function vUsers(){
   });
   var h='<h1>Accounts</h1><p class="lead">Accounts are issued by the CCS Admin Office. Import many at once, or add one at a time. New accounts receive a temporary password by email and must change it on first sign-in. Disabling an account blocks sign-in.</p>'+pwPanel()+impPanel()+mailPanel();
   var AE=st.aerrors||{};
-  h+='<form id="af" class="panel" novalidate><h2>Add one account</h2><div class="fgrid"><div><label for="nn">Full name</label><input id="nn" name="aname" value="'+esc(A.aname)+'"'+fieldAttrs("nn",AE.aname)+'>'+fieldError("nn",AE.aname)+'</div><div><label for="nr">Role</label><select id="nr" name="arole">'+[["student","Student"],["faculty","Faculty"]].map(function(o){return '<option value="'+o[0]+'"'+(A.arole===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")+'</select></div><div><label for="nu">Program</label><select id="nu" name="aunit"'+fieldAttrs("nu",AE.aunit)+'>'+PROGRAMS.map(function(x){return '<option value="'+esc(x)+'"'+(A.aunit===x?" selected":"")+'>'+esc(x)+'</option>';}).join("")+'</select>'+fieldError("nu",AE.aunit)+'</div><div><label for="ne">Email address</label><input id="ne" name="aemail" type="email" autocomplete="email" title="The system generates the User ID and a temporary password and emails them here. The user must change the password on first login." value="'+esc(A.aemail)+'"'+fieldAttrs("ne",AE.aemail)+'>'+fieldError("ne",AE.aemail)+'</div><div class="fwide" id="subwrap"'+(isF?"":" hidden")+'><label for="ns">Subjects</label><input id="ns" name="asub" placeholder="e.g. Networking; Computer Networks" value="'+esc(A.asub)+'"'+fieldAttrs("ns",AE.asub)+'>'+fieldError("ns",AE.asub)+'<p class="hint">Faculty only. Separate multiple subjects with a semicolon (;).</p></div></div><p class="err" id="aformerr" role="alert">'+esc(st.aerr||"")+'</p><button class="btn" type="submit" title="Enter"'+(st.accountBusy?" disabled":"")+'>'+(st.accountBusy?"Generating account…":"Save")+'</button></form>';
+  h+='<form id="af" class="panel" novalidate><h2>Add one account</h2><div class="fgrid"><div><label for="nn">Full name</label><input id="nn" name="aname" value="'+esc(A.aname)+'"'+fieldAttrs("nn",AE.aname)+'>'+fieldError("nn",AE.aname)+'</div><div><label for="nr">Role</label><select id="nr" name="arole"><option value="" disabled hidden'+(A.arole?"":" selected")+'></option>'+[["student","Student"],["faculty","Faculty"]].map(function(o){return '<option value="'+o[0]+'"'+(A.arole===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")+'</select></div><div><label for="nu">Program</label><select id="nu" name="aunit"'+fieldAttrs("nu",AE.aunit)+'><option value="" disabled hidden'+(A.aunit?"":" selected")+'></option>'+PROGRAMS.map(function(x){return '<option value="'+esc(x)+'"'+(A.aunit===x?" selected":"")+'>'+esc(x)+'</option>';}).join("")+'</select>'+fieldError("nu",AE.aunit)+'</div><div><label for="ne">Email address</label><input id="ne" name="aemail" type="email" autocomplete="email" title="The system generates the User ID and a temporary password and emails them here. The user must change the password on first login." value="'+esc(A.aemail)+'"'+fieldAttrs("ne",AE.aemail)+'>'+fieldError("ne",AE.aemail)+'</div><div class="fwide" id="subwrap"'+(isF?"":" hidden")+'><label for="ns">Subjects</label><input id="ns" name="asub" placeholder="e.g. Networking; Computer Networks" value="'+esc(A.asub)+'"'+fieldAttrs("ns",AE.asub)+'>'+fieldError("ns",AE.asub)+'<p class="hint">Faculty only. Separate multiple subjects with a semicolon (;).</p></div></div><p class="err" id="aformerr" role="alert">'+esc(st.aerr||"")+'</p><button class="btn" type="submit" title="Enter"'+(st.accountBusy?" disabled":"")+'>'+(st.accountBusy?"Generating account…":"Save")+'</button></form>';
   h+='<h2 style="margin-top:4px">All accounts</h2><p class="sub" style="margin:0 0 10px">'+list.length+' of '+USERS.length+' shown. Accounts marked “Setup pending” are older accounts that must finish an emailed setup link before they can sign in.</p>'+fbar("uq","xuq","ID, name, email, program or subject…",sel("urf",st.urf,ROLEOPTS,"Role")+sel("upf",st.upf,PROGOPTS,"Program"),"users");
   setTimeout(function(){refreshMail(false);},0);
   return h+tbl(["ID number","Name","Role","Program or position","Status","Actions"],list.map(function(u){

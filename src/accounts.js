@@ -7,10 +7,10 @@ const all = database.allAsync;
 const { sendCredentialsEmail } = require('./mailer');
 
 const PROGRAMS = [
-  'BS Computer Science',
-  'BS Information Technology',
-  'BS Information System',
-  'Bachelor of Library and Information Science'
+  'BSIT',
+  'BSIS',
+  'BSCS',
+  'BLIS'
 ];
 
 const MAX_IMPORT_ROWS = 500;
@@ -160,8 +160,15 @@ function emailDomainApproved(email) {
 }
 
 function canonicalProgram(value) {
-  const normalized = clean(value).toLowerCase();
-  return PROGRAMS.find((program) => program.toLowerCase() === normalized) || '';
+  const normalized = clean(value).toUpperCase();
+  const aliases = {
+    'BS INFORMATION TECHNOLOGY': 'BSIT',
+    'BS INFORMATION SYSTEM': 'BSIS',
+    'BS COMPUTER SCIENCE': 'BSCS',
+    'BACHELOR OF LIBRARY AND INFORMATION SCIENCE': 'BLIS'
+  };
+  if (Object.prototype.hasOwnProperty.call(aliases, normalized)) return aliases[normalized];
+  return PROGRAMS.find((program) => program === normalized) || '';
 }
 
 function mapImportTable(table) {
