@@ -30,6 +30,7 @@ var USERS=[
  {id:"2024-0104",name:"Jonabel Ibo",role:"student",unit:"BSIS",pw:"G$JxhsU2ggkS"},
  {id:"2024-0105",name:"Joena Tucio",role:"student",unit:"BSCS",pw:"%nHs9kMo!y2p"}
 ];
+USERS.forEach(function(u){if(u.role==="student")u.unit=programText(u.unit);});
 var ROLE={student:"Student",faculty:"Faculty",admin:"Administrator"};
 var MODES={chat:"Chat",online:"Google Meet (online)",face:"Face to face"};
 var TOPICS=["Object Oriented Programming","Computer Programming","Multimedia Systems","Cybersecurity","Advanced Database System","Data Structures and Algorithms","Application Development and Emerging Technologies","Methods of Research in Computing","System Integration and Architecture","Quantitative Methods"];
@@ -85,7 +86,9 @@ function meetURL(value){
   }catch(e){return "";}
 }
 function okMeet(value){return !!meetURL(value);}
-USERS=load(UKEY,USERS);FAC=load(FKEY,FAC);if(!load(UKEY,null))put(UKEY,USERS);
+USERS=load(UKEY,USERS);
+USERS.forEach(function(u){if(u.role==="student")u.unit=programText(u.unit);});
+FAC=load(FKEY,FAC);if(!load(UKEY,null)||USERS.some(function(u){return u.role==="student";}))put(UKEY,USERS);
 var placeholderMeetLinks={"f1":"https://meet.google.com/abc-defg-hij","f3":"https://meet.google.com/xyz-uvwx-rst","f5":"https://meet.google.com/lmn-opqr-stu","f8":"https://meet.google.com/def-ghij-klm"},clearedMeetPlaceholder=false;
 FAC.forEach(function(f){if(placeholderMeetLinks[f.id]&&f.meet===placeholderMeetLinks[f.id]){f.meet="";clearedMeetPlaceholder=true;}});
 if(clearedMeetPlaceholder||!load(FKEY,null))put(FKEY,FAC);
@@ -251,7 +254,7 @@ function loginHTML(){
 function vBook(){
   var f=st.fac?fById(st.fac):null,F=st.form,u=st.user;
   var sj=f?(f.subjects.indexOf(F.sj)>-1?F.sj:f.subjects[0]):"";
-  var h='<h1>Book a consultation</h1><p class="lead">Booking as '+esc(u.name)+' ('+esc(u.id)+'), '+esc(u.unit)+'. College of Computer Studies faculty only.</p><div class="two"><div>';
+  var h='<h1>Book a consultation</h1><p class="lead">Booking as '+esc(u.name)+' ('+esc(u.id)+'), '+esc(programText(u.unit))+'. College of Computer Studies faculty only.</p><div class="two"><div>';
   h+='<div class="panel"><p class="step"><span>Step 1</span>Choose a faculty member</p><div class="facs">';
   FAC.forEach(function(x){h+='<button class="fac" data-f="'+x.id+'" aria-pressed="'+(x.id===st.fac)+'"><b>'+esc(x.name)+'</b><small>'+esc(x.pos)+'</small><small>'+esc(subjText(x))+'</small><small>'+esc(x.room)+', '+esc(x.days.slice().sort().map(function(d){return WD[d];}).join(", "))+'</small></button>';});
   h+='</div>'+fieldError("booking-faculty",st.errScope==="booking-faculty"?st.err:"")+'</div><div class="panel"><p class="step"><span>Step 2</span>Select a date and time</p>';
@@ -296,7 +299,7 @@ function detailHTML(){
     a+='<button class="btn sm ghost" data-openchat="'+b.id+'">Chat</button>';
   }
   var h='<div class="ov"><div class="dlg'+(st.dnew?" pop":"")+'" role="dialog" aria-modal="true" aria-labelledby="dtt"><div class="dhd"><div><h2 id="dtt" style="margin:0">Booking details</h2><span class="mono sub">'+esc(b.ref)+'</span></div><div class="dhr">'+tag(b.status)+'<button class="x" data-closedt="1" aria-label="Close">×</button></div></div>';
-  h+='<dl class="dgrid"><div><dt>Faculty member</dt><dd>'+esc(f.name)+'<div class="sub">'+esc(f.pos)+'</div></dd></div><div><dt>Student</dt><dd>'+esc(b.name)+'<div class="sub">'+esc(b.sid)+(stu?" · "+esc(stu.unit):"")+'</div></dd></div><div><dt>Subject or course</dt><dd>'+esc(b.topic)+'</dd></div><div><dt>Concern or reason</dt><dd>'+esc(b.concern||"—")+'</dd></div><div><dt>Date</dt><dd>'+esc(nice(b.date))+'</dd></div><div><dt>Time</dt><dd>'+t12(b.time)+'</dd></div><div><dt>Consultation type</dt><dd>'+MODES[m]+'</dd></div><div><dt>Location or link</dt><dd>'+loc+'</dd></div><div class="wide"><dt>Notes from the student</dt><dd>'+(b.note?esc(b.note):"—")+'</dd></div>'+(b.status==="cancelled"?'<div class="wide"><dt>Cancellation reason</dt><dd>'+(b.cancellationReason?esc(b.cancellationReason):"Not recorded for this booking")+'</dd></div>':"")+'<div><dt>Requested on</dt><dd>'+esc(ts(b.created))+'</dd></div>'+(b.doneAt?'<div><dt>Completed on</dt><dd>'+esc(ts(b.doneAt))+'</dd></div>':"")+'</dl>';
+  h+='<dl class="dgrid"><div><dt>Faculty member</dt><dd>'+esc(f.name)+'<div class="sub">'+esc(f.pos)+'</div></dd></div><div><dt>Student</dt><dd>'+esc(b.name)+'<div class="sub">'+esc(b.sid)+(stu?" · "+esc(programText(stu.unit)):"")+'</div></dd></div><div><dt>Subject or course</dt><dd>'+esc(b.topic)+'</dd></div><div><dt>Concern or reason</dt><dd>'+esc(b.concern||"—")+'</dd></div><div><dt>Date</dt><dd>'+esc(nice(b.date))+'</dd></div><div><dt>Time</dt><dd>'+t12(b.time)+'</dd></div><div><dt>Consultation type</dt><dd>'+MODES[m]+'</dd></div><div><dt>Location or link</dt><dd>'+loc+'</dd></div><div class="wide"><dt>Notes from the student</dt><dd>'+(b.note?esc(b.note):"—")+'</dd></div>'+(b.status==="cancelled"?'<div class="wide"><dt>Cancellation reason</dt><dd>'+(b.cancellationReason?esc(b.cancellationReason):"Not recorded for this booking")+'</dd></div>':"")+'<div><dt>Requested on</dt><dd>'+esc(ts(b.created))+'</dd></div>'+(b.doneAt?'<div><dt>Completed on</dt><dd>'+esc(ts(b.doneAt))+'</dd></div>':"")+'</dl>';
   if(b.req)h+='<div class="notice">Change requested: '+esc(nice(b.req.date))+' at '+t12(b.req.time)+(b.req.reason?'. Reason: '+esc(b.req.reason):"")+'</div>';
   h+='<h3 class="dsub">Activity</h3>'+(ev.length?'<ol class="tlist">'+ev.map(function(e){return '<li><b>'+esc(e.a)+'</b><div class="sub">'+esc(e.u)+' · '+esc(ts(e.t))+'</div></li>';}).join("")+'</ol>':'<p class="sub">No activity recorded.</p>');
   if(a)h+='<div class="dact">'+a+'</div>';
@@ -429,6 +432,7 @@ var PROGRAMS=["BSIT","BSIS","BSCS","BLIS"];
 var ROLEOPTS=[["all","All roles"],["student","Student"],["faculty","Faculty"],["admin","Administrator"]];
 var PROGOPTS=[["all","All programs"]].concat(PROGRAMS.map(function(x){return [x,x];}));
 function progOf(unit){var t=String(unit||"").trim().toUpperCase();if(t==="BLIS"||/LIBRARY/.test(t))return "BLIS";if(t==="BSCS"||/COMPUTER SCIENCE/.test(t))return "BSCS";if(t==="BSIT"||/INFORMATION TECHNOLOGY/.test(t))return "BSIT";if(t==="BSIS"||/INFORMATION SYSTEM/.test(t))return "BSIS";return "";}
+function programText(unit){return progOf(unit)||String(unit||"");}
 function lastActor(b){var e=logs.filter(function(x){return x.d===b.ref;}).sort(function(a,c){return a.t<c.t?1:-1;})[0];return e?e.ro:"";}
 function logUser(e){return (e.uid&&uById(e.uid))||USERS.filter(function(x){return x.name===e.u;})[0];}
 function fbar(qk,qid,ph,filters,clr){return '<div class="tb fbar"><div class="fsearch"><label for="'+qid+'">Search</label><input id="'+qid+'" type="search" data-q="'+qk+'" placeholder="'+ph+'" value="'+esc(st[qk]||"")+'" autocomplete="off"></div>'+filters+'<button type="button" class="btn sm ghost fclr" data-clrf="'+clr+'">Clear filters</button></div>';}
@@ -527,12 +531,12 @@ function mergeServerAccount(a){
   if(!a||!a.id)return null;
   var key=String(a.id).toLowerCase(),u=USERS.filter(function(x){return String(x.id).toLowerCase()===key;})[0];
   if(!u){
-    u={id:a.id,name:a.name,role:a.role,unit:a.unit,email:a.email||""};
+    u={id:a.id,name:a.name,role:a.role,unit:a.role==="student"?programText(a.unit):a.unit,email:a.email||""};
     USERS.push(u);
   }else{
     u.name=a.name||u.name;
     u.role=a.role||u.role;
-    u.unit=a.unit||u.unit;
+    u.unit=a.role==="student"?programText(a.unit):a.unit||u.unit;
     if(a.email)u.email=a.email;
   }
   ensureFacultyProfile(u,a.subj||"");
@@ -770,7 +774,7 @@ function vUsers(){
   return h+tbl(["ID number","Name","Role","Program or position","Status","Actions"],list.map(function(u){
     var off=!!disabled[u.id],meta=[u.email||"No email on file",u.fid?subjText(fById(u.fid)):""].filter(Boolean).join(" · ");
     var status=off?'<span class="st s-declined">Disabled</span>':(u.setupPending?'<span class="st s-pending">Setup pending</span>':'<span class="st s-confirmed">Active</span>');
-    return ['<span class="mono">'+esc(u.id)+'</span>',esc(u.name)+'<div class="sub">'+esc(meta)+'</div>',ROLE[u.role],esc(u.unit),status,'<div class="acts">'+(u.id===st.user.id?"":'<button class="btn sm ghost" data-tog="'+esc(u.id)+'">'+(off?"Enable":"Disable")+'</button>')+'<button class="btn sm ghost" data-semail="'+esc(u.id)+'">'+(u.email?"Edit email":"Add email")+'</button><button class="btn sm ghost" data-rsp="'+esc(u.id)+'">Reset password</button></div>'];
+    return ['<span class="mono">'+esc(u.id)+'</span>',esc(u.name)+'<div class="sub">'+esc(meta)+'</div>',ROLE[u.role],esc(u.role==="student"?programText(u.unit):u.unit),status,'<div class="acts">'+(u.id===st.user.id?"":'<button class="btn sm ghost" data-tog="'+esc(u.id)+'">'+(off?"Enable":"Disable")+'</button>')+'<button class="btn sm ghost" data-semail="'+esc(u.id)+'">'+(u.email?"Edit email":"Add email")+'</button><button class="btn sm ghost" data-rsp="'+esc(u.id)+'">Reset password</button></div>'];
   }),USERS.length?"No accounts match the current search and filters. Adjust them or use Clear filters above.":"No accounts yet. Add an account above or import a list to get started.",null,"accounts");
 }
 var VF={done:vDone,pw:vPw,avail:vAvail,book:vBook,mine:vMine,inbox:vInbox,resched:vResched,chat:vChat,notif:vNotif,dash:vDash,all:vAll,users:vUsers,log:vLog};
@@ -993,12 +997,12 @@ async function doLogin(){
   } catch(authError) { authResponse=null; }
   if(!authResponse||!authResponse.ok||!serverUser||serverUser.role!==st.lrole){fail();return;}
   if(!u){
-    u={id:serverUser.username,name:serverUser.full_name,role:serverUser.role,unit:serverUser.program||""};
+    u={id:serverUser.username,name:serverUser.full_name,role:serverUser.role,unit:serverUser.role==="student"?programText(serverUser.program):serverUser.program||""};
     USERS.push(u);
   }else{
     u.name=serverUser.full_name||u.name;
     u.role=serverUser.role||u.role;
-    u.unit=serverUser.program||u.unit;
+    u.unit=serverUser.role==="student"?programText(serverUser.program||u.unit):serverUser.program||u.unit;
     if(serverUser.email)u.email=serverUser.email;
   }
   ensureFacultyProfile(u,"");
@@ -1182,6 +1186,7 @@ window.addEventListener("hashchange",function(){
 window.addEventListener("storage",function(e){
   if(!e.key||e.key.indexOf("sis-")!==0||e.key===SKEY)return;
   bookings=load(KEY,bookings);logs=load(LKEY,logs);chat=load(CKEY,chat);notifs=load(NKEY,notifs);reads=load(RKEY,reads);disabled=load(DKEY,disabled);USERS=load(UKEY,USERS);FAC=load(FKEY,FAC);if(!load(UKEY,null))put(UKEY,USERS);if(!load(FKEY,null))put(FKEY,FAC);
+  USERS.forEach(function(u){if(u.role==="student")u.unit=programText(u.unit);});
   if(st.user){var nu=uById(st.user.id);if(nu)st.user=nu;}
   var a=document.activeElement;if(st.user){if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))refreshBadges();else render();}
 });

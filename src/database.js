@@ -99,6 +99,17 @@ async function migrate() {
     ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
   `);
   await execAsync(`
+    UPDATE accounts
+    SET program = CASE
+      WHEN LOWER(TRIM(program)) LIKE '%computer science%' OR UPPER(TRIM(program)) = 'BSCS' THEN 'BSCS'
+      WHEN LOWER(TRIM(program)) LIKE '%information technology%' OR UPPER(TRIM(program)) = 'BSIT' THEN 'BSIT'
+      WHEN LOWER(TRIM(program)) LIKE '%information system%' OR UPPER(TRIM(program)) = 'BSIS' THEN 'BSIS'
+      WHEN LOWER(TRIM(program)) LIKE '%library%' OR UPPER(TRIM(program)) = 'BLIS' THEN 'BLIS'
+      ELSE program
+    END
+    WHERE role = 'student'
+  `);
+  await execAsync(`
     CREATE TABLE IF NOT EXISTS account_setup_tokens (
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
       account_id BIGINT UNSIGNED NOT NULL,

@@ -210,7 +210,15 @@ app.put('/api/app-state', (req, res) => {
         )).then(hashedUsers => {
           const up = db.prepare(`INSERT IGNORE INTO accounts (full_name, username, password_hash, role, program) VALUES (?, ?, ?, ?, ?)`);
           hashedUsers.forEach(({ u, hash }) => {
-            up.run(String(u.name), String(u.id), hash, u.role === 'admin' ? 'administrator' : u.role, String(u.unit || ''));
+            let program = String(u.unit || '').trim();
+            if (u.role === 'student') {
+              const normalized = program.toUpperCase();
+              if (/COMPUTER SCIENCE/.test(normalized) || normalized === 'BSCS') program = 'BSCS';
+              else if (/INFORMATION TECHNOLOGY/.test(normalized) || normalized === 'BSIT') program = 'BSIT';
+              else if (/INFORMATION SYSTEM/.test(normalized) || normalized === 'BSIS') program = 'BSIS';
+              else if (/LIBRARY/.test(normalized) || normalized === 'BLIS') program = 'BLIS';
+            }
+            up.run(String(u.name), String(u.id), hash, u.role === 'admin' ? 'administrator' : u.role, program);
           });
           up.finalize(finalizeError => {
             if (finalizeError) {
