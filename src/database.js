@@ -19,6 +19,13 @@ const pool = mysql.createPool({
   timezone: 'Z',
   ssl: process.env.MYSQL_SSL === 'true' ? { rejectUnauthorized: false } : undefined
 });
+pool.on('connection', (connection) => {
+  connection.query("SET time_zone = '+00:00'", (error) => {
+    if (!error) return;
+    console.error(mysqlConfig.diagnostic(error, 'application database timezone'));
+    connection.destroy();
+  });
+});
 const promisePool = pool.promise();
 const transactionConnection = new AsyncLocalStorage();
 

@@ -50,7 +50,18 @@ function iso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate
 function pd(s){var q=s.split("-");return new Date(+q[0],+q[1]-1,+q[2]);}
 function nice(s){return pd(s).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"});}
 function t12(t){var q=t.split(":"),h=+q[0];return ((h+11)%12+1)+":"+q[1]+(h<12?" AM":" PM");}
-function ts(t){return new Date(t).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});}
+function ts(t){
+  if(!t)return "";
+  var d=new Date(t);
+  if(Number.isNaN(d.getTime()))return "";
+  return d.toLocaleString(undefined,{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
+}
+function submittedCell(t){
+  if(!t)return '<span class="sub">Unknown</span>';
+  var d=new Date(t);
+  if(Number.isNaN(d.getTime()))return '<span class="sub">Unknown</span>';
+  return '<div class="booking-datetime"><span class="booking-date">'+esc(d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}))+'</span><span class="booking-time">'+esc(d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}))+'</span></div>';
+}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function fieldError(id,message){return message?'<p class="err field-error" id="'+id+'-error" role="alert">'+esc(message)+'</p>':"";}
 function fieldAttrs(id,message){return message?' aria-invalid="true" aria-describedby="'+id+'-error"':"";}
@@ -678,7 +689,7 @@ function refreshAccountRequests(force){
 function vRequests(){
   setTimeout(function(){refreshAccountRequests(false);},0);
   var rows=st.accountRequests||[];
-  var h='<h1>Account Requests</h1><p class="lead">Review password reset and account reactivation requests. Approving a password request emails a one-time reset link; approving reactivation enables the verified account.</p><div class="acts"><button type="button" class="btn sm ghost" data-refresh-requests="1">Refresh requests</button></div>';
+  var h='<h1>Account Requests</h1><p class="lead">Review password reset and account reactivation requests. Approving a password request emails a one-time reset link; approving reactivation enables the verified account.</p><div class="acts request-refresh"><button type="button" class="btn sm ghost" data-refresh-requests="1">Refresh requests</button></div>';
   if(st.accountRequestsError)h+='<p class="err" role="alert">'+esc(st.accountRequestsError)+'</p>';
   if(!st.accountRequests){
     return h+'<div class="panel"><p class="sub">'+(st.accountRequestsBusy?"Loading account requests…":"No account requests loaded.")+'</p></div>';
@@ -702,7 +713,7 @@ function vRequests(){
       '<span class="sub">'+esc(r.reason)+'</span>',
       verified,
       requestStatusChip(r.status),
-      esc(r.created_at?ts(r.created_at):""),
+      submittedCell(r.created_at),
       requestMailCell(r.admin_email_status,r.admin_email_error,r.id,"data-retry-admin-email"),
       requestMailCell(r.user_email_status,r.user_email_error,r.id,r.account_verified?"data-retry-user-email":""),
       action

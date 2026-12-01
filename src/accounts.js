@@ -62,12 +62,14 @@ function normalizeHeader(value) {
   return clean(value).toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-// MySQL CURRENT_TIMESTAMP values are UTC without a zone marker. Browsers
-// otherwise parse them as local time, so expose them as explicit UTC ISO text.
+// Database connections use UTC, so expose timestamp values as explicit UTC ISO text.
 function dbTimestamp(value) {
   if (!value) return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString();
   const text = String(value);
-  return /(?:Z|[+-]\d{2}:?\d{2})$/i.test(text) ? text : text.replace(' ', 'T') + 'Z';
+  const isUtcDatabaseTimestamp = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(text);
+  const parsed = new Date(isUtcDatabaseTimestamp ? text.replace(' ', 'T') + 'Z' : text);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
 }
 
 const HEADER_ALIASES = {
@@ -1253,6 +1255,7 @@ module.exports = {
   PROGRAMS,
   PASSWORD_MIN,
   PASSWORD_MAX,
+  dbTimestamp,
   previewImport,
   importAccounts,
   createAccount,
