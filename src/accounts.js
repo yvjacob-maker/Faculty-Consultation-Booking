@@ -151,10 +151,15 @@ function validEmail(value) {
 }
 
 function approvedEmailDomains() {
-  return String(process.env.ALLOWED_EMAIL_DOMAINS || '')
+  const configured = String(process.env.ALLOWED_EMAIL_DOMAINS || '')
     .split(',')
     .map((domain) => domain.trim().toLowerCase().replace(/^@/, ''))
     .filter(Boolean);
+  if (!configured.length) return [];
+
+  // The system-owned ccsched.site domain is always accepted, even if the
+  // hosted environment has an older ALLOWED_EMAIL_DOMAINS value.
+  return Array.from(new Set([...configured, 'ccsched.site']));
 }
 
 function emailDomainApproved(email) {
