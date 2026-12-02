@@ -1,0 +1,96 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const nodemailer = require('nodemailer');
+
+const originalCreateTransport = nodemailer.createTransport;
+let lastMessage;
+nodemailer.createTransport = () => ({
+  sendMail: async (message) => {
+    lastMessage = message;
+    return { messageId: 'test-message' };
+  }
+});
+
+const mailer = require('../src/mailer');
+
+async function withEnvironment(values, callback) {
+  const previous = {};
+  for (const [key, value] of Object.entries(values)) {
+    previous[key] = process.env[key];
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  try {
+    return await callback();
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+test.after(() => {
+  nodemailer.createTransport = originalCreateTransport;
+});
+
+test('setup and reset email URLs use APP_BASE_URL', async () => {
+  await withEnvironment({ APP_BASE_URL: 'https://ccsched.site/' }, () => {
+    assert.equal(mailer.setupUrl('a b'), 'https://ccsched.site/setup?token=a%20b');
+    assert.equal(mailer.resetPasswordUrl('a b'), 'https://ccsched.site/reset-password?token=a%20b');
+  });
+});
+
+test('local setup and reset email URLs use the local APP_BASE_URL', async () => {
+  await withEnvironment({ APP_BASE_URL: 'http://localhost:3000' }, () => {
+    assert.equal(mailer.setupUrl('token'), 'http://localhost:3000/setup?token=token');
+    assert.equal(mailer.resetPasswordUrl('token'), 'http://localhost:3000/reset-password?token=token');
+  });
+});
+
+test('link generation reports missing APP_BASE_URL instead of using localhost', async () => {
+  await withEnvironment({ APP_BASE_URL: undefined }, () => {
+    assert.throws(() => mailer.setupUrl('token'), /APP_BASE_URL is not configured/);
+    assert.throws(() => mailer.resetPasswordUrl('token'), /APP_BASE_URL is not configured/);
+  });
+});
+
+test('account credentials email contains instructions instead of a sign-in button', async () => {
+  await withEnvironment({
+    APP_BASE_URL: 'https://ccsched.site',
+    SMTP_HOST: 'smtp.example.test',
+    MAIL_FROM: 'CCS Consultation <admin@ccsched.site>'
+  }, async () => {
+    await mailer.sendCredentialsEmail({
+      to: 'student@example.test',
+      name: 'Student',
+      username: 'student-1',
+      password: 'temporary-password'
+    });
+
+    assert.match(lastMessage.text, /Sign in using the User ID and temporary password above/);
+    assert.match(lastMessage.html, /Sign in using the User ID and temporary password above/);
+    assert.doesNotMatch(lastMessage.html, /<a\b|Sign in and change password/);
+  });
+});
+
+test('password reset email includes a plain-text link instead of a button', async () => {
+  await withEnvironment({
+    APP_BASE_URL: 'https://ccsched.site',
+    SMTP_HOST: 'smtp.example.test',
+    MAIL_FROM: 'CCS Consultation <admin@ccsched.site>'
+  }, async () => {
+    await mailer.sendPasswordResetEmail({
+      to: 'student@example.test',
+      name: 'Student',
+      username: 'student-1',
+      token: 'reset-token',
+      expiresAt: '2026-12-03T00:00:00.000Z'
+    });
+
+    assert.match(lastMessage.text, /https:\/\/ccsched\.site\/reset-password\?token=reset-token/);
+    assert.match(lastMessage.html, /Use this one-time link to set a new password/);
+    assert.match(lastMessage.html, /https:\/\/ccsched\.site\/reset-password\?token=reset-token/);
+    assert.doesNotMatch(lastMessage.html, /<a\b/);
+  });
+});

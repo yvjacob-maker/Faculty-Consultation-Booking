@@ -11,7 +11,7 @@ function mailSettings() {
   const pass = String(process.env.SMTP_PASS || '');
   const port = Number(process.env.SMTP_PORT) || 587;
   const from = String(process.env.MAIL_FROM || user || '').trim();
-  const baseUrl = String(process.env.APP_BASE_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/+$/, '');
+  const baseUrl = String(process.env.APP_BASE_URL || '').trim().replace(/\/+$/, '');
   const ttlHours = Math.max(1, Math.min(720, Number(process.env.SETUP_TOKEN_TTL_HOURS) || 48));
   return { host, user, pass, port, from, baseUrl, ttlHours };
 }
@@ -74,16 +74,19 @@ function escapeHtml(value) {
 }
 
 function setupUrl(token) {
-  const settings = mailSettings();
-  return `${settings.baseUrl}/setup?token=${encodeURIComponent(token)}`;
-}
-
-function signInUrl() {
-  return `${mailSettings().baseUrl}/`;
+  return `${appBaseUrl()}/setup?token=${encodeURIComponent(token)}`;
 }
 
 function resetPasswordUrl(token) {
-  return `${mailSettings().baseUrl}/reset-password?token=${encodeURIComponent(token)}`;
+  return `${appBaseUrl()}/reset-password?token=${encodeURIComponent(token)}`;
+}
+
+function appBaseUrl() {
+  const { baseUrl } = mailSettings();
+  if (!baseUrl) {
+    throw new Error('APP_BASE_URL is not configured. Set it before sending emails containing links.');
+  }
+  return baseUrl;
 }
 
 async function sendAccountRequestNotification({ to, username, email, requestType, reason }) {
@@ -211,7 +214,8 @@ async function sendPasswordResetEmail({ to, name, username, token, expiresAt }) 
   const html = `<!doctype html><html lang="en"><body style="font-family:Arial,Helvetica,sans-serif;color:#12213d">
     <p>Hello ${safeName},</p>
     <p>A password reset was approved for User ID <b>${safeUsername}</b>.</p>
-    <p><a href="${safeLink}">Set a new password</a></p>
+    <p>Use this one-time link to set a new password:</p>
+    <p style="word-break:break-all">${safeLink}</p>
     <p>This link expires on <b>${safeExpires}</b> and can only be used once.</p>
     <p>If you did not request this, contact the CCS Admin Office.</p>
   </body></html>`;
@@ -235,11 +239,9 @@ async function sendCredentialsEmail({ to, name, username, password }) {
     throw error;
   }
 
-  const site = signInUrl();
   const safeName = escapeHtml(name || 'there');
   const safeUsername = escapeHtml(username);
   const safePassword = escapeHtml(password);
-  const safeSite = escapeHtml(site);
 
   const text = [
     `Hello ${name || 'there'},`,
@@ -249,7 +251,7 @@ async function sendCredentialsEmail({ to, name, username, password }) {
     `User ID: ${username}`,
     `Temporary password: ${password}`,
     '',
-    `Sign in here: ${site}`,
+    'Sign in using the User ID and temporary password above.',
     '',
     'For your security you must change this temporary password immediately after signing in.',
     'The temporary password stops working once you set a new one.',
@@ -278,7 +280,7 @@ async function sendCredentialsEmail({ to, name, username, password }) {
         <p style="margin:0 0 16px;font-family:Consolas,monospace;font-size:18px;font-weight:bold">${safeUsername}</p>
         <p style="margin:0 0 6px;color:#4a5873;font-size:13px;text-transform:uppercase;letter-spacing:.08em">Temporary password</p>
         <p style="margin:0 0 20px;font-family:Consolas,monospace;font-size:18px;font-weight:bold;background:#f4f7fc;border:1px solid #d7deec;border-radius:8px;padding:10px 14px">${safePassword}</p>
-        <p style="margin:0 0 20px"><a href="${safeSite}" style="display:inline-block;padding:11px 20px;border-radius:8px;background:#1f4e9c;color:#ffffff;text-decoration:none;font-weight:bold">Sign in and change password</a></p>
+        <p style="margin:0 0 20px">Sign in using the User ID and temporary password above.</p>
         <p style="margin:0;padding:12px 14px;background:#fdf6e6;border-left:4px solid #d4ad5a;color:#5a4a1f;font-size:13px">
           You must change this temporary password immediately after signing in. It stops working once you set a new one.
         </p>
@@ -389,5 +391,4 @@ module.exports = {
   sendPasswordResetEmail,
   setupUrl,
   resetPasswordUrl,
-  signInUrl
 };
