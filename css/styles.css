@@ -117,6 +117,29 @@ tbody tr:hover td{background:var(--hl)}
 .accounts-table td:last-child{text-align:center}
 .accounts-table td:last-child .acts{justify-content:flex-end;flex-wrap:nowrap;min-width:230px}
 .accounts-table td:last-child .acts .btn{white-space:nowrap}
+.account-requests-table table{table-layout:fixed;width:100%;min-width:0}
+.account-requests-table th,.account-requests-table td{vertical-align:middle;padding:9px 10px;line-height:1.35;font-size:.84rem}
+.account-requests-table thead th{text-align:left;white-space:normal}
+.account-requests-table td{white-space:normal;overflow-wrap:normal}
+.account-requests-table td:nth-child(2){overflow-wrap:anywhere}
+.account-requests-table td:nth-child(5){white-space:nowrap}
+.account-requests-table td:first-child b{display:block}
+.account-requests-table td:first-child .sub{white-space:nowrap;font-size:.72rem}
+.account-requests-table th:nth-child(1),.account-requests-table td:nth-child(1){width:12%}
+.account-requests-table th:nth-child(2),.account-requests-table td:nth-child(2){width:14%}
+.account-requests-table th:nth-child(3),.account-requests-table td:nth-child(3){width:16%}
+.account-requests-table th:nth-child(4),.account-requests-table td:nth-child(4){width:11%;text-align:center}
+.account-requests-table th:nth-child(5),.account-requests-table td:nth-child(5){width:13%}
+.account-requests-table th:nth-child(6),.account-requests-table td:nth-child(6){width:9%;text-align:center}
+.account-requests-table th:nth-child(7),.account-requests-table td:nth-child(7){width:9%;text-align:center}
+.account-requests-table th:last-child,.account-requests-table td:last-child{width:16%;text-align:center}
+.account-requests-table td:last-child .acts{justify-content:center;flex-wrap:nowrap;min-width:0}
+.account-requests-table td:last-child .acts .btn{min-width:0}
+.account-requests-table td:nth-child(4) .st,
+.account-requests-table td:nth-child(6) .st,
+.account-requests-table td:nth-child(7) .st{display:inline-flex;align-items:center}
+.account-requests-table td:nth-child(5) .booking-datetime{align-items:flex-start;min-width:0}
+.account-requests-table .btn.sm{min-height:30px;padding:5px 8px;font-size:.78rem;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
 .request-refresh{margin-bottom:16px}
 .empty{padding:18px 14px;color:var(--mute)}
 .notice{padding:11px 16px;margin-bottom:12px;border-left:4px solid var(--ok)}

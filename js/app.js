@@ -151,7 +151,7 @@ function themeBtn(){var d=theme()==="dark";return '<button type="button" class="
 function themeSwitch(){var d=theme()==="dark";return '<button type="button" class="tsw" role="switch" aria-checked="'+d+'" data-theme-toggle="1" aria-label="Dark mode">'+SUN+'<span class="trk"><span class="knob"></span></span>'+MOON+'</button>';}
 function clocks(){var d=new Date(),t=d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit",second:"2-digit"}),dt=d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"});document.querySelectorAll("[data-ct]").forEach(function(n){n.textContent=t;});document.querySelectorAll("[data-cd]").forEach(function(n){n.textContent=dt;});}
 
-var st={showLogin:new URLSearchParams(location.search).get("login")==="1",brf:"all",bpf:"all",lq:"",lrf:"all",lpf:"all",uq:"",urf:"all",upf:"all",pages:{},aform:null,aerrors:{},accountBusy:false,messageBusy:false,bookingBusy:false,pwlist:null,pwpop:null,pwfocus:false,pwErrors:{},emailAcct:null,emailFocus:false,confirm:null,confirmFocus:false,lrole:"student",lpw:"",lid:"",lerr:"",loginErrors:{},user:null,view:"",nf:"",crashed:false,mustChange:false,fac:null,date:null,time:null,mode:"face",form:{em:"",cn:CONCERNS[0],nt:"",rs:""},err:"",errScope:"",notice:"",ff:"pending",as:"all",af:"all",q:"",cb:null,rb:null,rdate:null,rtime:null,imp:null,impRole:"student",impSeq:0,mail:null,mailBusy:false,accountRequests:null,accountRequestsBusy:false,accountRequestsAt:0,accountRequestsError:"",accountStatusBusy:false,accountStatusAt:0,accountStatusError:"",aerr:"",perr:"",pok:""};
+var st={showLogin:new URLSearchParams(location.search).get("login")==="1",brf:"all",bpf:"all",lq:"",lrf:"all",lpf:"all",uq:"",urf:"all",upf:"all",requestQuery:"",requestType:"all",requestStatus:"all",pages:{},aform:null,aerrors:{},accountBusy:false,messageBusy:false,bookingBusy:false,pwlist:null,pwpop:null,pwfocus:false,pwErrors:{},emailAcct:null,emailFocus:false,confirm:null,confirmFocus:false,lrole:"student",lpw:"",lid:"",lerr:"",loginErrors:{},user:null,view:"",nf:"",crashed:false,mustChange:false,fac:null,date:null,time:null,mode:"face",form:{em:"",cn:CONCERNS[0],nt:"",rs:""},err:"",errScope:"",notice:"",ff:"pending",as:"all",af:"all",q:"",cb:null,rb:null,rdate:null,rtime:null,imp:null,impRole:"student",impSeq:0,mail:null,mailBusy:false,accountRequests:null,accountRequestsBusy:false,accountRequestsAt:0,accountRequestsError:"",accountStatusBusy:false,accountStatusAt:0,accountStatusError:"",aerr:"",perr:"",pok:""};
 function logEv(a,d,who){who=who||st.user;logs.push({t:new Date().toISOString(),u:who?who.name:"Unknown",ro:who?who.role:"none",a:a,d:d||"",uid:(who&&who.id)?who.id:""});saveAll();}
 function notify(to,text,kind,bid){if(!to)return;notifs.push({id:rid("n"),to:to,t:new Date().toISOString(),kind:kind,text:text,bid:bid||"",read:false});put(NKEY,notifs.slice(-500));}
 function getB(id){return bookings.filter(function(b){return b.id===id;})[0];}
@@ -199,7 +199,7 @@ function tbl(h,rows,empty,ids,pageKey){
   if(!rows.length)return '<div class="tw"><p class="empty">'+empty+'</p></div>';
   var controls="";
   if(pageKey){var page=pageWindow(pageKey,rows.length);rows=rows.slice(page.start,page.end);if(ids)ids=ids.slice(page.start,page.end);controls=pageControls(pageKey,page.total);}
-  var tableClass=pageKey==="accounts"?' class="tw accounts-table"':' class="tw"';
+  var tableClass=pageKey==="accounts"?' class="tw accounts-table"':(pageKey==="accountRequests"?' class="tw account-requests-table"':' class="tw"');
   return '<div'+tableClass+'><table><thead><tr>'+h.map(function(x){return "<th>"+x+"</th>";}).join("")+'</tr></thead><tbody>'+rows.map(function(r,i){var id=ids&&ids[i];return "<tr"+(id?' class="clk" data-bid="'+esc(id)+'" tabindex="0" title="Click to see the booking details"':"")+">"+r.map(function(c){var cls=c.indexOf('class="booking-datetime"')>-1?" class=\"booking-datetime-cell\"":(c.indexOf("booking-status")>-1?" class=\"booking-status-cell\"":"");return "<td"+cls+">"+c+"</td>";}).join("")+"</tr>";}).join("")+'</tbody></table></div>'+controls;
 }
 function bars(items){
@@ -632,10 +632,6 @@ function mailChip(s){
   var map={sent:["confirmed","Sent"],failed:["declined","Failed"],pending:["pending","Pending"]},x=map[s]||["pending",s||"Unknown"];
   return '<span class="st s-'+x[0]+'">'+x[1]+'</span>';
 }
-function requestStatusChip(status){
-  var map={pending:["pending","Pending"],approved:["confirmed","Approved"],rejected:["declined","Rejected"]},x=map[status]||["pending",status||"Unknown"];
-  return '<span class="st s-'+x[0]+'">'+x[1]+'</span>';
-}
 function requestMailCell(status,error,id,retryAttribute){
   if(!status)return "—";
   var h=mailChip(status);
@@ -695,12 +691,16 @@ function vRequests(){
   if(!st.accountRequests){
     return h+'<div class="panel"><p class="sub">'+(st.accountRequestsBusy?"Loading account requests…":"No account requests loaded.")+'</p></div>';
   }
+  var filters=sel("requestType",st.requestType,[["all","All request types"],["forgot_password","Password reset"],["account_reactivation","Account reactivation"],["other_concerns","Other concerns"]],"Request type")+sel("requestStatus",st.requestStatus,[["all","All statuses"],["pending","Pending"],["approved","Approved"],["rejected","Rejected"]],"Status");
+  h+=fbar("requestQuery","xrequestQuery","Name, email or reason…",filters,"accountRequests");
+  var query=String(st.requestQuery||"").trim().toLowerCase();
+  rows=rows.filter(function(r){
+    if(st.requestType!=="all"&&r.request_type!==st.requestType)return false;
+    if(st.requestStatus!=="all"&&r.status!==st.requestStatus)return false;
+    if(query&&[r.full_name,r.username,r.email,r.reason].join(" ").toLowerCase().indexOf(query)<0)return false;
+    return true;
+  });
   var requestRows=rows.map(function(r){
-    var type=r.request_type==="forgot_password"
-      ?"Forgot Password"
-      :r.request_type==="account_reactivation"
-        ?"Account Reactivation"
-        :"Other Concerns";
     var account=r.full_name?'<b>'+esc(r.full_name)+'</b><div class="sub">'+esc(r.username)+'</div>':'<b>'+esc(r.username)+'</b><div class="sub">No matching account</div>';
     var verified=r.account_verified?'<span class="st s-confirmed">Matched</span>':'<span class="st s-declined">Unverified</span>';
     var action="—";
@@ -710,17 +710,16 @@ function vRequests(){
     return [
       account,
       esc(r.email),
-      esc(type),
       '<span class="sub">'+esc(r.reason)+'</span>',
       verified,
-      requestStatusChip(r.status),
       submittedCell(r.created_at),
       requestMailCell(r.admin_email_status,r.admin_email_error,r.id,"data-retry-admin-email"),
       requestMailCell(r.user_email_status,r.user_email_error,r.id,r.account_verified?"data-retry-user-email":""),
       action
     ];
   });
-  return h+tbl(["User","Registered email","Request","Reason","Account match","Status","Submitted","Admin email","User email","Action"],requestRows,rows.length?"No account requests.":"No account requests have been submitted yet.",null,"accountRequests");
+  var empty=st.accountRequests.length?"No account requests match these filters.":"No account requests have been submitted yet.";
+  return h+tbl(["User","Registered email","Reason","Account match","Submitted","Admin email","User email","Action"],requestRows,empty,null,"accountRequests");
 }
 function mailPanel(){
   var m=st.mail,h='<div class="panel"><div class="chead"><h2>Account email delivery</h2><button type="button" class="btn sm ghost" data-mailrefresh="1">Refresh</button></div>';
@@ -1184,7 +1183,7 @@ document.addEventListener("input",function(e){
   }
   if(t.dataset&&t.dataset.confirmreason&&st.confirm){st.confirm.reason=t.value;st.confirm.error="";t.setAttribute("aria-invalid","false");var cancelError=$("cancelreasonerr");if(cancelError)cancelError.textContent="";}
   if(t.id==="p1"||t.id==="p2"){var pc=$("pwcheck");if(pc){var q1=$("p1"),q2=$("p2");pc.innerHTML=pwReqHTML(q1?q1.value:"",q2?q2.value:"");}}
-  if(t.dataset&&t.dataset.q){st[t.dataset.q]=t.value;var pageKey={q:"allBookings",lq:"activityLog",uq:"accounts"}[t.dataset.q];if(pageKey)st.pages[pageKey]=1;render();var qi=$(t.id);if(qi){qi.focus();try{qi.setSelectionRange(qi.value.length,qi.value.length);}catch(x){}}}
+  if(t.dataset&&t.dataset.q){st[t.dataset.q]=t.value;var pageKey={q:"allBookings",lq:"activityLog",uq:"accounts",requestQuery:"accountRequests"}[t.dataset.q];if(pageKey)st.pages[pageKey]=1;render();var qi=$(t.id);if(qi){qi.focus();try{qi.setSelectionRange(qi.value.length,qi.value.length);}catch(x){}}}
 });
 document.addEventListener("change",function(e){
   var t=e.target,d=t.dataset||{};
@@ -1194,7 +1193,7 @@ document.addEventListener("change",function(e){
   if(t.id==="nu"){if(st.aform)st.aform.aunit=t.value;clearFieldError(t,st.aerrors,"aunit");return;}
   if(d.s){
     st[d.s]=t.value;
-    var pageKey={ff:"facultyInbox",as:"allBookings",af:"allBookings",brf:"allBookings",bpf:"allBookings",lrf:"activityLog",lpf:"activityLog",urf:"accounts",upf:"accounts"}[d.s];
+    var pageKey={ff:"facultyInbox",as:"allBookings",af:"allBookings",brf:"allBookings",bpf:"allBookings",lrf:"activityLog",lpf:"activityLog",urf:"accounts",upf:"accounts",requestType:"accountRequests",requestStatus:"accountRequests"}[d.s];
     if(pageKey)st.pages[pageKey]=1;
     if(d.s==="impRole")st.pages.importPreview=1;
     if(d.s==="impRole"&&st.imp&&st.imp.table)previewImport(st.imp.name,st.imp.table);
@@ -1282,7 +1281,7 @@ document.addEventListener("click",function(e){
   else if(d.cancel){b=getB(d.cancel);if(u.role==="student"&&b&&b.sid===u.id&&active(b)){openConfirm("Cancel booking","Please provide a reason before cancelling this booking.","Cancel booking",function(reason){cancelB(b.id,reason);toast("Booking cancelled");},true,{reasonRequired:true,reason:"",error:""});}}
   else if(d.ok||d.no){b=getB(d.ok||d.no);if(u.role==="faculty"&&b&&b.fid===u.fid&&b.status==="pending"){var yes=!!d.ok;decide(b.id,yes?"confirmed":"declined");toast(yes?"Consultation confirmed":"Request declined");}}
   else if(d.appr||d.keep){b=getB(d.appr||d.keep);if(u.role==="faculty"&&b&&b.fid===u.fid&&b.req){resolveReq(b.id,!!d.appr);}}
-  else if(d.clrf&&u.role==="admin"){var K={bookings:{as:"all",af:"all",brf:"all",bpf:"all",q:""},log:{lq:"",lrf:"all",lpf:"all"},users:{uq:"",urf:"all",upf:"all"}}[d.clrf];if(K){Object.keys(K).forEach(function(k){st[k]=K[k];});var pageKey={bookings:"allBookings",log:"activityLog",users:"accounts"}[d.clrf];if(pageKey)st.pages[pageKey]=1;render();}}
+  else if(d.clrf&&u.role==="admin"){var K={bookings:{as:"all",af:"all",brf:"all",bpf:"all",q:""},log:{lq:"",lrf:"all",lpf:"all"},users:{uq:"",urf:"all",upf:"all"},accountRequests:{requestQuery:"",requestType:"all",requestStatus:"all"}}[d.clrf];if(K){Object.keys(K).forEach(function(k){st[k]=K[k];});var pageKey={bookings:"allBookings",log:"activityLog",users:"accounts",accountRequests:"accountRequests"}[d.clrf];if(pageKey)st.pages[pageKey]=1;render();}}
   else if(d.tog){id=d.tog;if(u.role==="admin"&&id!==u.id&&uById(id))toggleAccountStatus(id);}
   else if(el.id==="impclr"&&u.role==="admin"){st.imp=null;st.impSeq=(st.impSeq||0)+1;render();}
   else if(el.id==="impgo"&&u.role==="admin"){startImport();}
