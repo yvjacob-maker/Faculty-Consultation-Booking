@@ -199,7 +199,8 @@ function tbl(h,rows,empty,ids,pageKey){
   if(!rows.length)return '<div class="tw"><p class="empty">'+empty+'</p></div>';
   var controls="";
   if(pageKey){var page=pageWindow(pageKey,rows.length);rows=rows.slice(page.start,page.end);if(ids)ids=ids.slice(page.start,page.end);controls=pageControls(pageKey,page.total);}
-  return '<div class="tw"><table><thead><tr>'+h.map(function(x){return "<th>"+x+"</th>";}).join("")+'</tr></thead><tbody>'+rows.map(function(r,i){var id=ids&&ids[i];return "<tr"+(id?' class="clk" data-bid="'+esc(id)+'" tabindex="0" title="Click to see the booking details"':"")+">"+r.map(function(c){var cls=c.indexOf('class="booking-datetime"')>-1?" class=\"booking-datetime-cell\"":(c.indexOf("booking-status")>-1?" class=\"booking-status-cell\"":"");return "<td"+cls+">"+c+"</td>";}).join("")+"</tr>";}).join("")+'</tbody></table></div>'+controls;
+  var tableClass=pageKey==="accounts"?' class="tw accounts-table"':' class="tw"';
+  return '<div'+tableClass+'><table><thead><tr>'+h.map(function(x){return "<th>"+x+"</th>";}).join("")+'</tr></thead><tbody>'+rows.map(function(r,i){var id=ids&&ids[i];return "<tr"+(id?' class="clk" data-bid="'+esc(id)+'" tabindex="0" title="Click to see the booking details"':"")+">"+r.map(function(c){var cls=c.indexOf('class="booking-datetime"')>-1?" class=\"booking-datetime-cell\"":(c.indexOf("booking-status")>-1?" class=\"booking-status-cell\"":"");return "<td"+cls+">"+c+"</td>";}).join("")+"</tr>";}).join("")+'</tbody></table></div>'+controls;
 }
 function bars(items){
   var m=Math.max.apply(null,items.map(function(i){return i[1];}).concat([1]));
