@@ -151,7 +151,7 @@ function themeBtn(){var d=theme()==="dark";return '<button type="button" class="
 function themeSwitch(){var d=theme()==="dark";return '<button type="button" class="tsw" role="switch" aria-checked="'+d+'" data-theme-toggle="1" aria-label="Dark mode">'+SUN+'<span class="trk"><span class="knob"></span></span>'+MOON+'</button>';}
 function clocks(){var d=new Date(),t=d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit",second:"2-digit"}),dt=d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"});document.querySelectorAll("[data-ct]").forEach(function(n){n.textContent=t;});document.querySelectorAll("[data-cd]").forEach(function(n){n.textContent=dt;});}
 
-var st={showLogin:new URLSearchParams(location.search).get("login")==="1",brf:"all",bpf:"all",lq:"",lrf:"all",lpf:"all",uq:"",urf:"all",upf:"all",requestQuery:"",requestType:"all",requestStatus:"all",pages:{},aform:null,aerrors:{},accountBusy:false,messageBusy:false,bookingBusy:false,pwlist:null,pwpop:null,pwfocus:false,pwErrors:{},emailAcct:null,emailFocus:false,confirm:null,confirmFocus:false,lrole:"student",lpw:"",lid:"",lerr:"",loginErrors:{},user:null,view:"",nf:"",crashed:false,mustChange:false,fac:null,date:null,time:null,mode:"face",form:{em:"",cn:CONCERNS[0],nt:"",rs:""},err:"",errScope:"",notice:"",ff:"pending",as:"all",af:"all",q:"",cb:null,rb:null,rdate:null,rtime:null,imp:null,impRole:"student",impSeq:0,mail:null,mailBusy:false,accountRequests:null,accountRequestsBusy:false,accountRequestsAt:0,accountRequestsError:"",accountStatusBusy:false,accountStatusAt:0,accountStatusError:"",aerr:"",perr:"",pok:""};
+var st={showLogin:new URLSearchParams(location.search).get("login")==="1",policyModal:null,brf:"all",bpf:"all",lq:"",lrf:"all",lpf:"all",uq:"",urf:"all",upf:"all",requestQuery:"",requestType:"all",requestStatus:"all",pages:{},aform:null,aerrors:{},accountBusy:false,messageBusy:false,bookingBusy:false,pwlist:null,pwpop:null,pwfocus:false,pwErrors:{},emailAcct:null,emailFocus:false,confirm:null,confirmFocus:false,lrole:"student",lpw:"",lid:"",lerr:"",loginErrors:{},user:null,view:"",nf:"",crashed:false,mustChange:false,fac:null,date:null,time:null,mode:"face",form:{em:"",cn:CONCERNS[0],nt:"",rs:""},err:"",errScope:"",notice:"",ff:"pending",as:"all",af:"all",q:"",cb:null,rb:null,rdate:null,rtime:null,imp:null,impRole:"student",impSeq:0,mail:null,mailBusy:false,accountRequests:null,accountRequestsBusy:false,accountRequestsAt:0,accountRequestsError:"",accountStatusBusy:false,accountStatusAt:0,accountStatusError:"",aerr:"",perr:"",pok:""};
 function logEv(a,d,who){who=who||st.user;logs.push({t:new Date().toISOString(),u:who?who.name:"Unknown",ro:who?who.role:"none",a:a,d:d||"",uid:(who&&who.id)?who.id:""});saveAll();}
 function notify(to,text,kind,bid){if(!to)return;notifs.push({id:rid("n"),to:to,t:new Date().toISOString(),kind:kind,text:text,bid:bid||"",read:false});put(NKEY,notifs.slice(-500));}
 function getB(id){return bookings.filter(function(b){return b.id===id;})[0];}
@@ -221,6 +221,42 @@ function openDays(f){var d=new Date(),out=[];d.setHours(0,0,0,0);for(var i=1;i<=
 function dayBtns(f,cur,attr){return '<div class="days">'+openDays(f).map(function(x){var k=iso(x);return '<button class="day" '+attr+'="'+k+'" aria-pressed="'+(k===cur)+'"><b>'+x.toLocaleDateString(undefined,{weekday:"short"})+'</b>'+x.toLocaleDateString(undefined,{month:"short",day:"numeric"})+'</button>';}).join("")+'</div>';}
 function slotBtns(f,date,cur,attr,ex,sid){return '<div class="slots">'+f.slots.map(function(t){var off=taken(f.id,date,t,ex)||clash(sid,date,t,ex);return '<button class="slot" '+attr+'="'+t+'" aria-pressed="'+(cur===t)+'"'+(off?' disabled title="Not available"':'')+'>'+t12(t)+'</button>';}).join("")+'</div>';}
 
+var POLICIES={
+ privacy:{title:"Privacy Policy",sections:[
+  ["1. About this policy",'<p>This policy explains how the CCS Faculty Consultation Booking System (“CCS Consultation” or “the system”) handles personal information. It applies to students, faculty, administrators, and other authorized users of the College of Computer Studies (CCS), Camarines Sur Polytechnic Colleges (CSPC).</p><p>The system is intended for academic consultation scheduling and related communication. Use of personal information is limited to that purpose and the administration, security, and operation of the service.</p>'],
+  ["2. Information we collect",'<p>Depending on how you use the system, information may include:</p><ul><li>Account information supplied or maintained by CCS, such as your name, school ID or user ID, role, program or unit, and registered email address.</li><li>Consultation details, including the selected faculty member, subject, concern, requested date and time, consultation mode, notes, status, and rescheduling or cancellation details.</li><li>Messages and attachments you choose to send through a booking conversation.</li><li>Service and security records, such as sign-in attempts, account actions, booking updates, and timestamps recorded in the activity log.</li></ul><p>Please do not include sensitive personal information in booking notes or messages unless it is necessary for your consultation.</p>'],
+  ["3. How information is used",'<p>Information is used to verify authorized access; create and manage accounts; schedule, confirm, reschedule, cancel, and track consultations; facilitate related messages and updates; assist users with account requests; maintain an administrative activity record; protect the system against misuse; and meet applicable institutional or legal requirements.</p><p>Information is not used for unrelated advertising or sold to third parties.</p>'],
+  ["4. Access and sharing",'<p>Access is limited to authorized users according to their system roles and responsibilities. A student’s relevant booking details and messages are available to the faculty member involved; faculty availability and consultation details are shown as needed to support booking. Authorized CCS administrators may access account, booking, and activity information to operate, support, and oversee the system.</p><p>Information may be processed by CSPC service providers where needed to host, secure, or operate the system, or disclosed when required by law or authorized institutional processes. Any such access should be limited to the applicable service or requirement.</p>'],
+  ["5. Storage, retention, and security",'<p>Information is stored in the system’s operational records. It is retained for as long as needed to provide the service, maintain academic and administrative records, resolve issues, and satisfy applicable retention requirements. Retention and deletion are subject to CSPC recordkeeping rules and technical processes.</p><p>Reasonable administrative and technical safeguards are used to protect information from unauthorized access, alteration, disclosure, or loss. No online service or storage method can be guaranteed completely secure. Users also help protect their information by keeping account credentials private, signing out on shared devices, and promptly reporting suspected unauthorized access to the CCS Admin Office.</p>'],
+  ["6. Your choices and privacy rights",'<p>Subject to applicable law and institutional requirements, you may ask to access or correct your personal information, inquire about how it is used, or raise a concern about its handling. Some information may need to be retained or access may be limited to protect other users, preserve required records, or comply with law. You may also choose what information to include in optional notes and messages.</p><p>To make a request or raise a privacy concern, contact the CCS Admin Office through the contact channel published by CSPC. Please provide enough information to verify your identity; do not send your password. Rights and requests are handled under applicable Philippine privacy law, including the Data Privacy Act of 2012, and CSPC procedures.</p>'],
+  ["7. Third-party services and external links",'<p>Some consultation modes may use services outside CCS Consultation, such as Google Meet. Those services are governed by their own privacy notices and terms. The system does not control how an external provider processes information after you use its service.</p>'],
+  ["8. Changes and contact",'<p>This policy may be updated when the system or applicable requirements change. The current version will be available from the landing page. For questions about this policy or the information held in the system, contact the CCS Admin Office through CSPC’s published channels.</p>']
+ ]},
+ terms:{title:"Terms and Conditions",sections:[
+  ["1. Acceptance and eligibility",'<p>These terms govern access to the CCS Faculty Consultation Booking System (“CCS Consultation” or “the system”), operated for the College of Computer Studies (CCS), Camarines Sur Polytechnic Colleges (CSPC). By signing in or using the system, you agree to follow these terms and applicable CSPC policies.</p><p>Access is restricted to authorized students, faculty, and administrators with an account issued or approved by the CCS Admin Office. The system does not provide public registration. Do not attempt to create, use, or access an account without authorization.</p>'],
+  ["2. Account access and security",'<p>Use only the account and role assigned to you. Keep your user ID and password confidential, do not share an account, and sign out after using a shared device. You are responsible for activity performed through your account unless you promptly report suspected unauthorized access. Do not attempt to bypass access controls or view information outside your role.</p><p>Keep account details accurate and notify the CCS Admin Office if they need correction. Password reset and account reactivation requests must use the official process; administrators may verify a request before taking action.</p>'],
+  ["3. Booking rules",'<p>Students may request an available consultation slot with a faculty member, select an offered consultation mode, and provide relevant details for the request. A request is not confirmed until the faculty member approves it in the system. Availability can change, and submitting a request does not guarantee a meeting.</p><p>Use accurate, respectful, and relevant information. Attend at the confirmed time and follow any agreed instructions. If plans change, use the system to request a reschedule or cancel as early as possible. A student’s reschedule request may require faculty approval; the existing confirmed schedule remains in effect until a change is approved. Keep communication about a consultation in its associated system conversation where practical.</p>'],
+  ["4. Faculty responsibilities",'<p>Faculty are responsible for keeping their availability, consultation location, and online meeting details reasonably current; reviewing and responding to requests in a timely manner; and updating the booking status to reflect the consultation outcome. Faculty should use booking details and messages only for legitimate academic and administrative purposes, and handle student information with appropriate care and discretion.</p>'],
+  ["5. Messages, attachments, and conduct",'<p>Use messages and attachments only for consultation-related communication. You must not upload or send unlawful, harmful, misleading, abusive, harassing, discriminatory, infringing, or excessively sensitive content. Do not share another person’s personal information or confidential material without authorization. Users are responsible for ensuring they have the right to submit any content they provide.</p>'],
+  ["6. Prohibited activities",'<p>You must not:</p><ul><li>Access, probe, disrupt, damage, or interfere with accounts, data, or system operations without authorization.</li><li>Impersonate another person, submit false information, misuse another user’s account, or manipulate booking records.</li><li>Use the system to harass, threaten, discriminate against, defraud, or otherwise harm another person.</li><li>Transmit malware, spam, or content that violates law, CSPC rules, or another person’s rights.</li><li>Attempt to evade security controls, scrape or bulk-copy information, or use system information for an unrelated purpose.</li></ul><p>Suspected misuse may be reviewed by authorized administrators and referred through applicable CSPC procedures.</p>'],
+  ["7. External services",'<p>Online consultations may rely on third-party services such as Google Meet. You are responsible for following the external provider’s applicable terms and using meeting links appropriately. CSPC does not control the availability or operation of those services.</p>'],
+  ["8. System availability and changes",'<p>The system is provided to support consultation scheduling and may be unavailable, delayed, or limited because of maintenance, technical issues, network conditions, or circumstances beyond CSPC’s control. Continuous or error-free access is not guaranteed. Do not rely on the system for emergencies; use appropriate CSPC channels for urgent matters.</p><p>Features and access may be changed, suspended, or restricted to maintain security, perform maintenance, or address misuse, consistent with applicable CSPC policies. Users should keep separate copies of any information they are required to retain.</p>'],
+  ["9. Privacy, responsibility, and updates",'<p>Use of personal information is described in the Privacy Policy linked from the landing page. You are responsible for using the system lawfully and complying with applicable CSPC rules. These terms may be updated as the service or institutional requirements change; continued use after an update constitutes acceptance of the revised terms. Matters not addressed here are governed by applicable CSPC policies and Philippine law.</p><p>Questions about access or these terms may be directed to the CCS Admin Office through CSPC’s published contact channels.</p>']
+ ]}
+};
+function policyModalHTML(){
+  if(!st.policyModal||!POLICIES[st.policyModal])return "";
+  var policy=POLICIES[st.policyModal];
+  return '<div class="ov policy-overlay" data-policy-overlay="1"><section class="dlg policy-dialog" role="dialog" aria-modal="true" aria-labelledby="policy-title" aria-describedby="policy-description"><header class="policy-head"><div><p class="policy-kicker">CCS Faculty Consultation Booking System</p><h2 id="policy-title">'+policy.title+'</h2><p id="policy-description" class="policy-intro">Please review this information about using the system.</p></div><button type="button" class="x policy-close" data-policy-close="1" aria-label="Close '+policy.title+'">×</button></header><div class="policy-content">'+policy.sections.map(function(section){return '<section class="policy-section"><h3>'+section[0]+'</h3>'+section[1]+'</section>';}).join("")+'</div></section></div>';
+}
+function closePolicyModal(){
+  var policy=st.policyModal;
+  st.policyModal=null;
+  st.policyFocus=false;
+  render();
+  var trigger=document.querySelector('[data-policy="'+policy+'"]');
+  if(trigger)trigger.focus();
+}
 function landingHTML(){
   var feature=function(k,t,d,tag){return '<div class="panel land-card"><span class="land-ic">'+ic(k,22)+'</span><h3>'+t+'</h3><p>'+d+'</p>'+(tag?'<span class="land-tag">'+tag+'</span>':'')+'</div>';};
   var step=function(n,t,d){return '<div class="land-step"><b>'+n+'</b><h3>'+t+'</h3><p>'+d+'</p></div>';};
@@ -254,8 +290,8 @@ function landingHTML(){
   h+='<details class="land-faq"><summary>What if I forgot my password or ID?</summary><p>Contact the CCS Admin Office. They can reset your account and issue a new temporary password that you must change on first sign-in.</p></details>';
   h+='</div></section>';
   h+='<section class="land-band"><div><h2>Ready when you are.</h2><p>Sign in with the ID number issued by the CCS Admin Office.</p></div><button type="button" class="btn" data-lgo="1">Sign in</button></section>';
-  h+='<footer class="land-foot"><div><b>College of Computer Studies</b><br>Camarines Sur Polytechnic Colleges, Nabua, Cam. Sur</div><div class="sub">Authorized users only. Sign-in attempts are recorded.</div></footer>';
-  return h+'</div>';
+  h+='<footer class="land-foot"><div><b>College of Computer Studies</b><br>Camarines Sur Polytechnic Colleges, Nabua, Cam. Sur</div><div class="land-legal"><a href="#privacy-policy" data-policy="privacy">Privacy Policy</a><a href="#terms-and-conditions" data-policy="terms">Terms and Conditions</a></div><div class="sub">Authorized users only. Sign-in attempts are recorded.</div></footer>';
+  return h+'</div>'+policyModalHTML();
 }
 function loginHTML(){
   var R=[["student","Student"],["faculty","Faculty"],["admin","Administrator"]],ph="";
@@ -949,7 +985,7 @@ function scrollToLatestMessage(){
 function render(){
   var a=$("app");
   try{
-    if(!st.user){st.pwpop=null;st.pwlist=null;st.pwfocus=false;st.emailAcct=null;st.emailFocus=false;a.innerHTML=st.showLogin?loginHTML():landingHTML();var rs=document.querySelector(".roles");if(rs){var ni=rs.getAttribute("data-i");if(rs.style.getPropertyValue("--i")!==ni){void rs.offsetWidth;rs.style.setProperty("--i",ni);}}st.rprev=null;st.inkPrev=null;document.body.style.overflow="";document.body.classList.remove("nav-hidden");clocks();return;}
+    if(!st.user){st.pwpop=null;st.pwlist=null;st.pwfocus=false;st.emailAcct=null;st.emailFocus=false;if(st.showLogin)st.policyModal=null;a.innerHTML=st.showLogin?loginHTML():landingHTML();var rs=document.querySelector(".roles");if(rs){var ni=rs.getAttribute("data-i");if(rs.style.getPropertyValue("--i")!==ni){void rs.offsetWidth;rs.style.setProperty("--i",ni);}}st.rprev=null;st.inkPrev=null;document.body.style.overflow=st.policyModal?"hidden":"";document.body.classList.remove("nav-hidden");if(st.policyFocus){var pc=document.querySelector("[data-policy-close]");if(pc)pc.focus();st.policyFocus=false;}clocks();return;}
     if(st.mustChange){st.pwpop=null;st.pwlist=null;st.pwfocus=false;st.emailAcct=null;st.emailFocus=false;a.innerHTML=vForcePw()+ (st.confirm?confirmHTML(): "");st.rprev=null;st.inkPrev=null;document.body.style.overflow=st.confirm?"hidden":"";document.body.classList.remove("nav-hidden");if(st.confirmFocus){var cy=document.querySelector(st.confirm&&st.confirm.reasonRequired?"#cancelreason":"[data-confirmyes]");if(cy)cy.focus();st.confirmFocus=false;}clocks();return;}
     var u=st.user,body,pw=(st.view==="pw"&&!st.nf);
     if(st.nf)body=nfHTML();
@@ -1214,6 +1250,13 @@ document.addEventListener("drop",function(e){
 });
 document.addEventListener("click",function(e){
   if(st.user)return;
+  var t=e.target,trigger=t.closest&&t.closest("[data-policy]");
+  if(trigger){e.preventDefault();st.policyModal=trigger.dataset.policy;st.policyFocus=true;render();return;}
+  if(t.matches&&t.matches("[data-policy-overlay]")){closePolicyModal();return;}
+  if(t.closest&&t.closest("[data-policy-close]"))closePolicyModal();
+});
+document.addEventListener("click",function(e){
+  if(st.user)return;
   var r=e.target.closest("[data-lr]");
   if(!r)return;
   var li=$("lid");if(li)st.lid=li.value;
@@ -1371,6 +1414,7 @@ document.addEventListener("click",function(e){
 });
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape"){
+    if(st.policyModal){e.preventDefault();closePolicyModal();return;}
     if(st.confirm){if(!st.confirm.busy){e.preventDefault();st.confirm=null;st.confirmFocus=false;render();}return;}
     if(st.emailAcct){st.emailAcct=null;st.emailFocus=false;render();}
     else if(st.pwpop){st.pwpop=null;st.pwfocus=false;render();}
@@ -1378,6 +1422,7 @@ document.addEventListener("keydown",function(e){
     else if(st.menu){st.menu=false;render();}
     return;
   }
+  if(e.key==="Tab"&&st.policyModal){var policyClose=document.querySelector("[data-policy-close]");if(policyClose){e.preventDefault();policyClose.focus();}return;}
   if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("tr[data-bid]")){e.preventDefault();openDetail(e.target.dataset.bid);}
 });
 document.addEventListener("click",function(e){

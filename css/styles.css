@@ -590,6 +590,32 @@ button.nrow:last-child{border-bottom:0}
 .land-band .btn:hover{background:#f1f5fc;box-shadow:0 6px 16px rgba(0,0,0,.25)}
 .land-foot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:30px;padding-top:16px;border-top:1px solid var(--line);color:var(--mute);font-size:.84rem;line-height:1.6}
 .land-foot b{color:var(--ink)}
+.land-legal{display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap}
+.land-legal a{color:var(--mute);text-decoration:none;text-underline-offset:3px}
+.land-legal a:hover,.land-legal a:focus-visible{color:var(--ink);text-decoration:underline}
+.land-legal a:focus-visible{outline:2px solid var(--selb);outline-offset:3px;border-radius:2px}
+.policy-dialog{display:flex;flex-direction:column;width:100%;max-width:780px;max-height:calc(100dvh - 40px);overflow:hidden;padding:0;border-radius:2px;background:var(--opt)}
+.policy-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:22px 26px 16px;border-bottom:1px solid var(--line)}
+.policy-kicker{margin:0 0 5px;color:var(--gold);font-size:.75rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
+.policy-head h2{margin:0;font-size:1.45rem}
+.policy-intro{margin:4px 0 0;color:var(--mute);font-size:.9rem}
+.policy-close{flex:0 0 34px;border-radius:2px}
+.policy-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 26px 24px}
+.policy-section{padding:14px 0;border-bottom:1px solid var(--line)}
+.policy-section:last-child{border-bottom:0}
+.policy-section h3{margin:0 0 6px;font-size:.98rem;font-weight:600}
+.policy-section p{margin:6px 0;color:var(--mute);font-size:.9rem;line-height:1.65}
+.policy-section ul{display:grid;gap:6px;margin:8px 0;padding-left:22px;color:var(--mute);font-size:.9rem;line-height:1.6}
+.policy-overlay{padding:20px}
+@media(max-width:560px){
+  .land-legal{gap:12px}
+  .policy-overlay{padding:12px}
+  .policy-dialog{max-height:calc(100dvh - 24px)}
+  .policy-head{gap:10px;padding:18px 16px 13px}
+  .policy-head h2{font-size:1.25rem}
+  .policy-content{padding:4px 16px 16px}
+  .policy-section{padding:12px 0}
+}
 .land-back{display:inline-flex;align-items:center;gap:7px;margin-right:auto;padding:6px 12px 6px 10px;border:1px solid var(--line);border-radius:99px;background:var(--field);color:var(--ink);font-size:.82rem;font-weight:600;line-height:1;cursor:pointer;box-shadow:0 1px 2px rgba(20,40,90,.06);transition:background .22s ease,border-color .22s ease,color .22s ease,transform .22s ease,box-shadow .22s ease}
 .land-back svg{flex:0 0 auto;width:15px;height:15px;color:var(--gold);transition:transform .22s ease,color .22s ease}
 .land-back:hover{background:var(--sel);border-color:var(--selb);color:var(--pri);transform:translateX(-2px);box-shadow:0 3px 10px rgba(31,78,156,.16)}
