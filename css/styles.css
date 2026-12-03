@@ -113,7 +113,9 @@ tbody tr:hover td{background:var(--hl)}
 .booking-change{margin-top:4px;padding-top:4px;border-top:1px solid var(--line);color:var(--mute);font-size:.78rem;line-height:1.35}
 .booking-datetime-cell,.booking-status-cell{vertical-align:middle}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
-.accounts-table th:last-child{text-align:center}
+.accounts-table th{text-align:center}
+.accounts-table th:first-child{text-align:left}
+.accounts-table td:nth-child(4){text-align:center}
 .accounts-table td:last-child{text-align:center}
 .accounts-table td:last-child .acts{justify-content:flex-end;flex-wrap:nowrap;min-width:230px}
 .accounts-table td:last-child .acts .btn{white-space:nowrap}
