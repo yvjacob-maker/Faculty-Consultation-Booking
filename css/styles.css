@@ -107,6 +107,13 @@ tbody tr:hover td{background:var(--hl)}
 .booking-status.s-declined{border-color:var(--bad)}
 .booking-status.s-completed{border-color:var(--pri)}
 .booking-status.s-cancelled{border-color:var(--gray)}
+.tw .st{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--hl);font-size:.8rem;line-height:1.2;font-weight:600}
+.tw .st::before{width:7px;height:7px;flex:0 0 7px;margin:0}
+.tw .s-pending{border-color:var(--warn)}
+.tw .s-confirmed{border-color:var(--ok)}
+.tw .s-declined{border-color:var(--bad)}
+.tw .s-completed{border-color:var(--pri)}
+.tw .s-cancelled{border-color:var(--gray)}
 .booking-datetime{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:132px}
 .booking-date{font-weight:600;line-height:1.35;white-space:nowrap}
 .booking-time{color:var(--mute);font-size:.82rem;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -129,9 +136,10 @@ tbody tr:hover td{background:var(--hl)}
 .faculty-inbox-table th{text-align:center}
 .faculty-inbox-table th:first-child{text-align:left}
 .faculty-inbox-table th:last-child{text-align:center}
-.faculty-inbox-table td:nth-child(4){text-align:center}
+.faculty-inbox-table td:nth-child(4){text-align:left}
 .faculty-inbox-table td:last-child{text-align:center}
 .faculty-inbox-table td:last-child .acts{justify-content:flex-end;flex-wrap:nowrap;min-width:230px}
+.faculty-inbox-table td:last-child .acts.single-action{justify-content:center}
 .faculty-inbox-table td:last-child .acts .btn{white-space:nowrap}
 .booking-list-table .st,.faculty-inbox-table .st{display:inline-flex;align-items:center}
 .booking-list-table .s-completed::before,.faculty-inbox-table .s-completed::before{background:var(--pri)}

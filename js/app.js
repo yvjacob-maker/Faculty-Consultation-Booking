@@ -387,8 +387,9 @@ function vInbox(){
     if(b.status==="pending")a+='<button class="btn sm ok" data-ok="'+b.id+'">Confirm</button><button class="btn sm ghost" data-no="'+b.id+'">Decline</button>';
     if(active(b))a+='<button class="btn sm ghost" data-rs2="'+b.id+'">Reschedule</button>';
     if(b.status==="confirmed")a+='<button class="btn sm ok" data-done="'+b.id+'">Mark as done</button>';
+    var onlyChat=!a;
     a+='<button class="btn sm ghost" data-openchat="'+b.id+'">Chat</button>';
-    return ['<span class="mono">'+esc(b.ref)+'</span><div class="sub">Requested '+esc(ts(b.created))+'</div>','<b>'+esc(b.name)+'</b><div class="sub"><span class="mono">'+esc(b.sid)+'</span> · '+esc(b.topic)+'</div>',dtCell(b),modeCell(b,true),concernCell(b)+(b.req&&b.req.reason?'<div class="sub">Reason for change: '+esc(b.req.reason)+'</div>':""),tagDot(b.status),'<div class="acts">'+a+'</div>'];    }),empty,l.map(function(b){return b.id;}),"facultyInbox");
+    return ['<span class="mono">'+esc(b.ref)+'</span><div class="sub">Requested '+esc(ts(b.created))+'</div>','<b>'+esc(b.name)+'</b><div class="sub"><span class="mono">'+esc(b.sid)+'</span> · '+esc(b.topic)+'</div>',dtCell(b),modeCell(b,true),concernCell(b)+(b.req&&b.req.reason?'<div class="sub">Reason for change: '+esc(b.req.reason)+'</div>':""),tagDot(b.status),'<div class="acts'+(onlyChat?' single-action':'')+'">'+a+'</div>'];    }),empty,l.map(function(b){return b.id;}),"facultyInbox");
 }
 function vResched(){
   var u=st.user,b=getB(st.rb);
