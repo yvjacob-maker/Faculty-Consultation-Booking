@@ -74,6 +74,38 @@ test('account credentials email contains instructions instead of a sign-in butto
   });
 });
 
+test('account request emails use the branded layout and escape submitted values', async () => {
+  await withEnvironment({
+    SMTP_HOST: 'smtp.example.test',
+    MAIL_FROM: 'CCS Consultation <admin@ccsched.site>'
+  }, async () => {
+    await mailer.sendAccountRequestNotification({
+      to: 'admin@example.test',
+      username: 'student-1',
+      email: 'student@example.test',
+      requestType: 'other',
+      reason: '<script>alert("x")</script>'
+    });
+
+    assert.match(lastMessage.html, /background:#e4eaf4/);
+    assert.match(lastMessage.html, /Faculty Consultation Booking System/);
+    assert.match(lastMessage.html, /&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt;/);
+    assert.doesNotMatch(lastMessage.html, /<script>/);
+
+    await mailer.sendAccountRequestDecision({
+      to: 'student@example.test',
+      name: '<Student>',
+      username: 'student-1',
+      requestType: 'account_reactivation',
+      status: 'approved'
+    });
+
+    assert.match(lastMessage.html, /background:#e4eaf4/);
+    assert.match(lastMessage.html, /Hello &lt;Student&gt;/);
+    assert.match(lastMessage.html, /Your account has been reactivated/);
+  });
+});
+
 test('password reset email includes a plain-text link instead of a button', async () => {
   await withEnvironment({
     APP_BASE_URL: 'https://ccsched.site',
@@ -91,6 +123,7 @@ test('password reset email includes a plain-text link instead of a button', asyn
     assert.match(lastMessage.text, /https:\/\/ccsched\.site\/reset-password\?token=reset-token/);
     assert.match(lastMessage.html, /Use this one-time link to set a new password/);
     assert.match(lastMessage.html, /https:\/\/ccsched\.site\/reset-password\?token=reset-token/);
+    assert.match(lastMessage.html, /background:#e4eaf4/);
     assert.doesNotMatch(lastMessage.html, /<a\b/);
   });
 });

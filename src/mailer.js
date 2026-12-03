@@ -73,6 +73,29 @@ function escapeHtml(value) {
   }[character]));
 }
 
+function emailLayout(content) {
+  return `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px;background:#e4eaf4;font-family:Arial,Helvetica,sans-serif;color:#12213d">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #d7deec">
+    <tr>
+      <td style="padding:24px 28px;background:#12213d;color:#ffffff">
+        <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#d4ad5a;font-weight:bold">College of Computer Studies</div>
+        <h1 style="margin:8px 0 0;font-size:22px;line-height:1.25">Faculty Consultation Booking System</h1>
+      </td>
+    </tr>
+    <tr><td style="padding:28px">${content}</td></tr>
+    <tr>
+      <td style="padding:16px 28px;background:#f4f7fc;color:#4a5873;font-size:12px">
+        College of Computer Studies · Camarines Sur Polytechnic Colleges, Nabua, Cam. Sur
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
 function setupUrl(token) {
   return `${appBaseUrl()}/setup?token=${encodeURIComponent(token)}`;
 }
@@ -119,15 +142,15 @@ async function sendAccountRequestNotification({ to, username, email, requestType
     '',
     'Review it in the Account Requests section of the admin dashboard.'
   ].join('\n');
-  const html = `<!doctype html><html lang="en"><body style="font-family:Arial,Helvetica,sans-serif;color:#12213d">
-    <h2>CCS account request</h2>
+  const html = emailLayout(`
+    <h2 style="margin:0 0 16px;font-size:20px">CCS account request</h2>
     <p>A new account request is awaiting review.</p>
     <p><b>User ID:</b> ${escapeHtml(username)}<br>
     <b>Registered email supplied:</b> ${escapeHtml(email)}<br>
     <b>Request type:</b> ${escapeHtml(typeLabel)}</p>
-    <p><b>Reason</b><br>${escapeHtml(reason)}</p>
-    <p>Review it in the Account Requests section of the admin dashboard.</p>
-  </body></html>`;
+    <p><b>Reason</b><br><span style="white-space:pre-wrap">${escapeHtml(reason)}</span></p>
+    <p style="margin-bottom:0">Review it in the Account Requests section of the admin dashboard.</p>
+  `);
   const info = await getTransport().sendMail({
     from: settings.from,
     to,
@@ -167,16 +190,15 @@ async function sendAccountRequestDecision({ to, name, username, requestType, sta
   ].join('\n');
   const safeName = escapeHtml(name || 'there');
   const safeUsername = escapeHtml(username);
-  const html = `<!doctype html><html lang="en"><body style="font-family:Arial,Helvetica,sans-serif;color:#12213d">
-    <p>Hello ${safeName},</p>
+  const html = emailLayout(`
+    <p style="margin:0 0 14px">Hello ${safeName},</p>
     <p>Your ${escapeHtml(typeLabel)} request for User ID <b>${safeUsername}</b> was <b>${approved ? 'approved' : 'rejected'}</b>.</p>
     <p>${approved && requestType === 'account_reactivation'
       ? 'Your account has been reactivated. You can now sign in.'
       : approved
         ? 'Use the secure password reset link in the separate email sent to you. The link expires shortly and can only be used once.'
         : 'If you still need help, contact the CCS Admin Office.'}</p>
-    <p>College of Computer Studies<br>Camarines Sur Polytechnic Colleges</p>
-  </body></html>`;
+  `);
   const info = await getTransport().sendMail({
     from: settings.from,
     to,
@@ -211,14 +233,14 @@ async function sendPasswordResetEmail({ to, name, username, token, expiresAt }) 
     `This link expires on ${expiresText} and can only be used once.`,
     'If you did not request this, contact the CCS Admin Office.'
   ].join('\n');
-  const html = `<!doctype html><html lang="en"><body style="font-family:Arial,Helvetica,sans-serif;color:#12213d">
-    <p>Hello ${safeName},</p>
+  const html = emailLayout(`
+    <p style="margin:0 0 14px">Hello ${safeName},</p>
     <p>A password reset was approved for User ID <b>${safeUsername}</b>.</p>
     <p>Use this one-time link to set a new password:</p>
-    <p style="word-break:break-all">${safeLink}</p>
+    <p style="word-break:break-all;color:#1f4e9c">${safeLink}</p>
     <p>This link expires on <b>${safeExpires}</b> and can only be used once.</p>
-    <p>If you did not request this, contact the CCS Admin Office.</p>
-  </body></html>`;
+    <p style="margin-bottom:0">If you did not request this, contact the CCS Admin Office.</p>
+  `);
   const info = await getTransport().sendMail({
     from: settings.from,
     to,
@@ -261,19 +283,7 @@ async function sendCredentialsEmail({ to, name, username, password }) {
     'Camarines Sur Polytechnic Colleges'
   ].join('\n');
 
-  const html = `<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:24px;background:#e4eaf4;font-family:Arial,Helvetica,sans-serif;color:#12213d">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #d7deec">
-    <tr>
-      <td style="padding:24px 28px;background:#12213d;color:#ffffff">
-        <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#d4ad5a;font-weight:bold">College of Computer Studies</div>
-        <h1 style="margin:8px 0 0;font-size:22px;line-height:1.25">Faculty Consultation Booking System</h1>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:28px">
+  const html = emailLayout(`
         <p style="margin:0 0 14px">Hello ${safeName},</p>
         <p style="margin:0 0 18px">An account has been created for you in the CCS Faculty Consultation Booking System.</p>
         <p style="margin:0 0 6px;color:#4a5873;font-size:13px;text-transform:uppercase;letter-spacing:.08em">Your User ID</p>
@@ -285,16 +295,7 @@ async function sendCredentialsEmail({ to, name, username, password }) {
           You must change this temporary password immediately after signing in. It stops working once you set a new one.
         </p>
         <p style="margin:16px 0 0;color:#4a5873;font-size:13px">If you did not expect this account, please contact the CCS Admin Office.</p>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:16px 28px;background:#f4f7fc;color:#4a5873;font-size:12px">
-        College of Computer Studies · Camarines Sur Polytechnic Colleges, Nabua, Cam. Sur
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+  `);
 
   const info = await getTransport().sendMail({
     from: settings.from,
@@ -339,19 +340,7 @@ async function sendSetupEmail({ to, name, username, token, expiresAt }) {
     'Camarines Sur Polytechnic Colleges'
   ].join('\n');
 
-  const html = `<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:24px;background:#e4eaf4;font-family:Arial,Helvetica,sans-serif;color:#12213d">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #d7deec">
-    <tr>
-      <td style="padding:24px 28px;background:#12213d;color:#ffffff">
-        <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#d4ad5a;font-weight:bold">College of Computer Studies</div>
-        <h1 style="margin:8px 0 0;font-size:22px;line-height:1.25">Faculty Consultation Booking System</h1>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:28px">
+  const html = emailLayout(`
         <p style="margin:0 0 14px">Hello ${safeName},</p>
         <p style="margin:0 0 14px">An account has been created for you in the CCS Faculty Consultation Booking System.</p>
         <p style="margin:0 0 6px;color:#4a5873;font-size:13px;text-transform:uppercase;letter-spacing:.08em">Your User ID</p>
@@ -360,16 +349,7 @@ async function sendSetupEmail({ to, name, username, token, expiresAt }) {
         <p style="margin:0 0 22px"><a href="${safeLink}" style="display:inline-block;padding:11px 20px;border-radius:8px;background:#1f4e9c;color:#ffffff;text-decoration:none;font-weight:bold">Set my password</a></p>
         <p style="margin:0 0 8px;color:#4a5873;font-size:13px">This link expires on <b>${safeExpires}</b>.</p>
         <p style="margin:0;color:#4a5873;font-size:13px">If you did not expect this account, please contact the CCS Admin Office.</p>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:16px 28px;background:#f4f7fc;color:#4a5873;font-size:12px">
-        College of Computer Studies · Camarines Sur Polytechnic Colleges, Nabua, Cam. Sur
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+  `);
 
   const info = await getTransport().sendMail({
     from: settings.from,
