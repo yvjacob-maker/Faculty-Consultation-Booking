@@ -96,6 +96,20 @@ function emailLayout(content) {
 </html>`;
 }
 
+function formatPhilippineTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat('en-PH', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short'
+  }).format(date);
+}
+
 function setupUrl(token) {
   return `${appBaseUrl()}/setup?token=${encodeURIComponent(token)}`;
 }
@@ -217,8 +231,7 @@ async function sendPasswordResetEmail({ to, name, username, token, expiresAt }) 
     throw error;
   }
   const link = resetPasswordUrl(token);
-  const expires = new Date(expiresAt);
-  const expiresText = Number.isNaN(expires.getTime()) ? String(expiresAt) : expires.toUTCString();
+  const expiresText = formatPhilippineTime(expiresAt);
   const safeName = escapeHtml(name || 'there');
   const safeUsername = escapeHtml(username);
   const safeLink = escapeHtml(link);
@@ -316,8 +329,7 @@ async function sendSetupEmail({ to, name, username, token, expiresAt }) {
   }
 
   const link = setupUrl(token);
-  const expires = new Date(expiresAt);
-  const expiresText = Number.isNaN(expires.getTime()) ? String(expiresAt) : expires.toUTCString();
+  const expiresText = formatPhilippineTime(expiresAt);
   const safeName = escapeHtml(name || 'there');
   const safeUsername = escapeHtml(username);
   const safeLink = escapeHtml(link);

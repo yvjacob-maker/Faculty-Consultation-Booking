@@ -121,9 +121,30 @@ test('password reset email includes a plain-text link instead of a button', asyn
     });
 
     assert.match(lastMessage.text, /https:\/\/ccsched\.site\/reset-password\?token=reset-token/);
+    assert.match(lastMessage.text, /December 3, 2026 at 8:00 AM GMT\+8/);
     assert.match(lastMessage.html, /Use this one-time link to set a new password/);
     assert.match(lastMessage.html, /https:\/\/ccsched\.site\/reset-password\?token=reset-token/);
+    assert.match(lastMessage.html, /December 3, 2026 at 8:00 AM GMT\+8/);
     assert.match(lastMessage.html, /background:#e4eaf4/);
     assert.doesNotMatch(lastMessage.html, /<a\b/);
+  });
+});
+
+test('new-account setup email displays expiry in Philippine Time', async () => {
+  await withEnvironment({
+    APP_BASE_URL: 'https://ccsched.site',
+    SMTP_HOST: 'smtp.example.test',
+    MAIL_FROM: 'CCS Consultation <admin@ccsched.site>'
+  }, async () => {
+    await mailer.sendSetupEmail({
+      to: 'student@example.test',
+      name: 'Student',
+      username: 'student-1',
+      token: 'setup-token',
+      expiresAt: '2026-12-03T00:00:00.000Z'
+    });
+
+    assert.match(lastMessage.text, /December 3, 2026 at 8:00 AM GMT\+8/);
+    assert.match(lastMessage.html, /December 3, 2026 at 8:00 AM GMT\+8/);
   });
 });
