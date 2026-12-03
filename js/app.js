@@ -1,28 +1,28 @@
 (function(){
 var IMG_SEAL="assets/seal.png",IMG_CCS="assets/ccs-logo.png",IMG_CCSD="assets/ccs-logo-dark.png";
 var FAC=[
- {id:"f1",name:"Prof. Maria Santos",pos:"IT Instructor",subjects:["Programming 1","Object-Oriented Programming"],room:"CCS Room 204",meet:"",days:[1,3],slots:["09:00","10:00","11:00","14:00"]},
- {id:"f2",name:"Prof. John Reyes",pos:"IT Instructor",subjects:["Web Development","Web Systems and Technologies"],room:"CCS Room 118",meet:"",days:[2,4],slots:["08:30","09:30","13:00","15:00"]},
- {id:"f3",name:"Prof. Angela Cruz",pos:"IT Instructor",subjects:["Database Management Systems","Advanced Database Systems"],room:"CCS Room 305",meet:"",days:[1,2,5],slots:["10:00","11:00","13:30","16:00"]},
- {id:"f4",name:"Prof. Mark Villanueva",pos:"IT Instructor",subjects:["Networking","Computer Networks"],room:"CCS Room 112",meet:"",days:[3,4,5],slots:["09:00","10:30","14:00","15:30"]},
- {id:"f5",name:"Prof. Christine Mendoza",pos:"IT Instructor",subjects:["Information Assurance and Security"],room:"CCS Room 209",meet:"",days:[1,4],slots:["08:00","09:00","13:00","14:30"]},
- {id:"f6",name:"Prof. Daniel Garcia",pos:"IT Instructor",subjects:["Systems Analysis and Design"],room:"CCS Room 210",meet:"",days:[2,5],slots:["09:30","11:00","13:30","15:00"]},
- {id:"f7",name:"Prof. Patricia Lopez",pos:"IT Instructor",subjects:["Human-Computer Interaction","UI/UX Design"],room:"CCS Room 301",meet:"",days:[1,3,5],slots:["08:30","10:00","14:00","16:00"]},
- {id:"f8",name:"Prof. Michael Torres",pos:"IT Instructor",subjects:["Data Structures and Algorithms"],room:"CCS Room 115",meet:"",days:[2,3],slots:["09:00","10:30","13:00","15:30"]},
- {id:"f9",name:"Prof. Andrea Flores",pos:"IT Instructor",subjects:["Research Methods","Capstone Project"],room:"CCS Room 307",meet:"",days:[3,4],slots:["10:00","11:30","14:00","16:00"]},
+ {id:"f1",name:"Prof. Maria Santos",pos:"Instructor",subjects:["Programming 1","Object-Oriented Programming"],room:"CCS Room 204",meet:"",days:[1,3],slots:["09:00","10:00","11:00","14:00"]},
+ {id:"f2",name:"Prof. John Reyes",pos:"Instructor",subjects:["Web Development","Web Systems and Technologies"],room:"CCS Room 118",meet:"",days:[2,4],slots:["08:30","09:30","13:00","15:00"]},
+ {id:"f3",name:"Prof. Angela Cruz",pos:"Instructor",subjects:["Database Management Systems","Advanced Database Systems"],room:"CCS Room 305",meet:"",days:[1,2,5],slots:["10:00","11:00","13:30","16:00"]},
+ {id:"f4",name:"Prof. Mark Villanueva",pos:"Instructor",subjects:["Networking","Computer Networks"],room:"CCS Room 112",meet:"",days:[3,4,5],slots:["09:00","10:30","14:00","15:30"]},
+ {id:"f5",name:"Prof. Christine Mendoza",pos:"Instructor",subjects:["Information Assurance and Security"],room:"CCS Room 209",meet:"",days:[1,4],slots:["08:00","09:00","13:00","14:30"]},
+ {id:"f6",name:"Prof. Daniel Garcia",pos:"Instructor",subjects:["Systems Analysis and Design"],room:"CCS Room 210",meet:"",days:[2,5],slots:["09:30","11:00","13:30","15:00"]},
+ {id:"f7",name:"Prof. Patricia Lopez",pos:"Instructor",subjects:["Human-Computer Interaction","UI/UX Design"],room:"CCS Room 301",meet:"",days:[1,3,5],slots:["08:30","10:00","14:00","16:00"]},
+ {id:"f8",name:"Prof. Michael Torres",pos:"Instructor",subjects:["Data Structures and Algorithms"],room:"CCS Room 115",meet:"",days:[2,3],slots:["09:00","10:30","13:00","15:30"]},
+ {id:"f9",name:"Prof. Andrea Flores",pos:"Instructor",subjects:["Research Methods","Capstone Project"],room:"CCS Room 307",meet:"",days:[3,4],slots:["10:00","11:30","14:00","16:00"]},
  {id:"f10",name:"Prof. Robert Dela Cruz",pos:"CCS Dean",subjects:["Academic Advising","Student Consultation"],room:"CCS Dean’s Office",meet:"",days:[1,2,4],slots:["08:00","09:30","13:30","15:00"]}
 ];
 var USERS=[
  {id:"A-0001",name:"CCS Admin Office",role:"admin",unit:"College of Computer Studies",pw:"pBX?xH2#%Y%k"},
- {id:"F-1001",name:"Prof. Maria Santos",role:"faculty",fid:"f1",unit:"IT Instructor",pw:"fgxHA3*ee8uT"},
- {id:"F-1002",name:"Prof. John Reyes",role:"faculty",fid:"f2",unit:"IT Instructor",pw:"oTa9zRPn4?dM"},
- {id:"F-1003",name:"Prof. Angela Cruz",role:"faculty",fid:"f3",unit:"IT Instructor",pw:"r!ip7iTo7Gjj"},
- {id:"F-1004",name:"Prof. Mark Villanueva",role:"faculty",fid:"f4",unit:"IT Instructor",pw:"edU?ZzXX6eLa"},
- {id:"F-1005",name:"Prof. Christine Mendoza",role:"faculty",fid:"f5",unit:"IT Instructor",pw:"*YQ8K%HdE*5c"},
- {id:"F-1006",name:"Prof. Daniel Garcia",role:"faculty",fid:"f6",unit:"IT Instructor",pw:"j@W9q7dohU8F"},
- {id:"F-1007",name:"Prof. Patricia Lopez",role:"faculty",fid:"f7",unit:"IT Instructor",pw:"FYK3uw!Fn27i"},
- {id:"F-1008",name:"Prof. Michael Torres",role:"faculty",fid:"f8",unit:"IT Instructor",pw:"F@gRR9bVY@#k"},
- {id:"F-1009",name:"Prof. Andrea Flores",role:"faculty",fid:"f9",unit:"IT Instructor",pw:"Y75ME*25ks4F"},
+ {id:"F-1001",name:"Prof. Maria Santos",role:"faculty",fid:"f1",unit:"Instructor",pw:"fgxHA3*ee8uT"},
+ {id:"F-1002",name:"Prof. John Reyes",role:"faculty",fid:"f2",unit:"Instructor",pw:"oTa9zRPn4?dM"},
+ {id:"F-1003",name:"Prof. Angela Cruz",role:"faculty",fid:"f3",unit:"Instructor",pw:"r!ip7iTo7Gjj"},
+ {id:"F-1004",name:"Prof. Mark Villanueva",role:"faculty",fid:"f4",unit:"Instructor",pw:"edU?ZzXX6eLa"},
+ {id:"F-1005",name:"Prof. Christine Mendoza",role:"faculty",fid:"f5",unit:"Instructor",pw:"*YQ8K%HdE*5c"},
+ {id:"F-1006",name:"Prof. Daniel Garcia",role:"faculty",fid:"f6",unit:"Instructor",pw:"j@W9q7dohU8F"},
+ {id:"F-1007",name:"Prof. Patricia Lopez",role:"faculty",fid:"f7",unit:"Instructor",pw:"FYK3uw!Fn27i"},
+ {id:"F-1008",name:"Prof. Michael Torres",role:"faculty",fid:"f8",unit:"Instructor",pw:"F@gRR9bVY@#k"},
+ {id:"F-1009",name:"Prof. Andrea Flores",role:"faculty",fid:"f9",unit:"Instructor",pw:"Y75ME*25ks4F"},
  {id:"F-1010",name:"Prof. Robert Dela Cruz",role:"faculty",fid:"f10",unit:"CCS Dean",pw:"icr2Cfq%$s3y"},
  {id:"2024-0101",name:"Adrian Cay",role:"student",unit:"BSCS",pw:"nG$Tx$5w5Yjc"},
  {id:"2024-0102",name:"Yvonne Jacob",role:"student",unit:"BSIT",pw:"m#F*FNFrRM8o"},
@@ -98,11 +98,18 @@ function meetURL(value){
 }
 function okMeet(value){return !!meetURL(value);}
 USERS=load(UKEY,USERS);
-USERS.forEach(function(u){if(u.role==="student")u.unit=programText(u.unit);});
+var normalizedAccountPositions=false;
+USERS.forEach(function(u){
+  if(u.role==="student")u.unit=programText(u.unit);
+  else if(u.role==="faculty"){var position=facultyPosition(u.unit);if(position!==u.unit){u.unit=position;normalizedAccountPositions=true;}}
+});
 FAC=load(FKEY,FAC);if(!load(UKEY,null)||USERS.some(function(u){return u.role==="student";}))put(UKEY,USERS);
+var normalizedFacultyPositions=false;
+FAC.forEach(function(f){var position=facultyPosition(f.pos);if(position!==f.pos){f.pos=position;normalizedFacultyPositions=true;}});
 var placeholderMeetLinks={"f1":"https://meet.google.com/abc-defg-hij","f3":"https://meet.google.com/xyz-uvwx-rst","f5":"https://meet.google.com/lmn-opqr-stu","f8":"https://meet.google.com/def-ghij-klm"},clearedMeetPlaceholder=false;
 FAC.forEach(function(f){if(placeholderMeetLinks[f.id]&&f.meet===placeholderMeetLinks[f.id]){f.meet="";clearedMeetPlaceholder=true;}});
-if(clearedMeetPlaceholder||!load(FKEY,null))put(FKEY,FAC);
+if(normalizedAccountPositions)put(UKEY,USERS);
+if(clearedMeetPlaceholder||normalizedFacultyPositions||!load(FKEY,null))put(FKEY,FAC);
 function fById(id){return FAC.filter(function(f){return f.id===id;})[0]||{id:id,name:"Unknown faculty",pos:"",subjects:[],room:"",meet:"",days:[],slots:[]};}
 function subjText(f){return (f.subjects||[]).join(", ");}
 function uById(id){return USERS.filter(function(u){return u.id===id;})[0];}
@@ -481,6 +488,7 @@ var ROLEOPTS=[["all","All roles"],["student","Student"],["faculty","Faculty"],["
 var PROGOPTS=[["all","All programs"]].concat(PROGRAMS.map(function(x){return [x,x];}));
 function progOf(unit){var t=String(unit||"").trim().toUpperCase();if(t==="BLIS"||/LIBRARY/.test(t))return "BLIS";if(t==="BSCS"||/COMPUTER SCIENCE/.test(t))return "BSCS";if(t==="BSIT"||/INFORMATION TECHNOLOGY/.test(t))return "BSIT";if(t==="BSIS"||/INFORMATION SYSTEM/.test(t))return "BSIS";return "";}
 function programText(unit){return progOf(unit)||String(unit||"");}
+function facultyPosition(value){return value==="IT Instructor"?"Instructor":value;}
 function lastActor(b){var e=logs.filter(function(x){return x.d===b.ref;}).sort(function(a,c){return a.t<c.t?1:-1;})[0];return e?e.ro:"";}
 function logUser(e){return (e.uid&&uById(e.uid))||USERS.filter(function(x){return x.name===e.u;})[0];}
 function fbar(qk,qid,ph,filters,clr){return '<div class="tb fbar"><div class="fsearch"><label for="'+qid+'">Search</label><input id="'+qid+'" type="search" data-q="'+qk+'" placeholder="'+ph+'" value="'+esc(st[qk]||"")+'" autocomplete="off"></div>'+filters+'<button type="button" class="btn sm ghost fclr" data-clrf="'+clr+'">Clear filters</button></div>';}
@@ -562,6 +570,7 @@ function previewImport(name,tb){
 }
 function ensureFacultyProfile(u,subj){
   if(!u||u.role!=="faculty")return null;
+  u.unit=facultyPosition(u.unit);
   if(!u.fid)u.fid="f-"+String(u.id).toLowerCase().replace(/[^a-z0-9-]/g,"");
   var f=FAC.filter(function(x){return x.id===u.fid;})[0];
   var sb=String(subj||"").split(/[;|]/).map(function(x){return x.trim();}).filter(Boolean);
@@ -579,12 +588,12 @@ function mergeServerAccount(a){
   if(!a||!a.id)return null;
   var key=String(a.id).toLowerCase(),u=USERS.filter(function(x){return String(x.id).toLowerCase()===key;})[0];
   if(!u){
-    u={id:a.id,name:a.name,role:a.role,unit:a.role==="student"?programText(a.unit):a.unit,email:a.email||""};
+    u={id:a.id,name:a.name,role:a.role,unit:a.role==="student"?programText(a.unit):facultyPosition(a.unit),email:a.email||""};
     USERS.push(u);
   }else{
     u.name=a.name||u.name;
     u.role=a.role||u.role;
-    u.unit=a.role==="student"?programText(a.unit):a.unit||u.unit;
+    u.unit=a.role==="student"?programText(a.unit):facultyPosition(a.unit)||u.unit;
     if(a.email)u.email=a.email;
   }
   ensureFacultyProfile(u,a.subj||"");
@@ -834,7 +843,7 @@ function pwPanel(){
 function impPanel(){
   var s=st.imp,h='<div class="panel"><h2>Bulk import accounts</h2><p class="sub" style="margin-top:0">Add many students or faculty at once. Accepted files: CSV, TSV, TXT, JSON or Excel (.xlsx, .xls). The first row must be a header with <span class="mono">id, name, email</span> and optionally <span class="mono">role, program, subject</span>. Use the school format <span class="mono">first-two-letters-of-first-name.lastname@my.cspc.edu.ph</span>, e.g. <span class="mono">ma.santos@my.cspc.edu.ph</span>. Do not include passwords: every new account receives a temporary password by email and must change it on first sign-in.</p><div class="tb">'+sel("impRole",st.impRole,[["student","Student"],["faculty","Faculty"],["admin","Administrator"]],"")+'</div>';
   h+='<div class="drop" id="dz"><p><b>Drop a file here</b></p><p class="sub">or</p><label class="btn sm ghost" for="fi" style="margin:0;display:inline-block;cursor:pointer">Choose a file</label><input type="file" id="fi" hidden accept=".csv,.tsv,.txt,.json,.xlsx,.xls"></div>';
-  h+='<details><summary>Example CSV</summary><pre class="mono">id,name,email,role,program,subject\n2024-0201,Ana Reyes,an.reyes@my.cspc.edu.ph,student,BSIT,\n2024-0202,Mark Dela Cruz,ma.delacruz@my.cspc.edu.ph,student,BSCS,\nF-1011,Prof. Lea Cruz,le.cruz@my.cspc.edu.ph,faculty,IT Instructor,Operating Systems; Computer Architecture</pre></details>';
+  h+='<details><summary>Example CSV</summary><pre class="mono">id,name,email,role,program,subject\n2024-0201,Ana Reyes,an.reyes@my.cspc.edu.ph,student,BSIT,\n2024-0202,Mark Dela Cruz,ma.delacruz@my.cspc.edu.ph,student,BSCS,\nF-1011,Prof. Lea Cruz,le.cruz@my.cspc.edu.ph,faculty,Instructor,Operating Systems; Computer Architecture</pre></details>';
   if(s){
     if(s.err)h+='<div class="import-summary import-summary-error" role="alert"><b>Could not preview '+esc(s.name)+'.</b><div>'+esc(s.err)+'</div></div><div class="acts"><button class="btn ghost" id="impclr">Clear</button></div>';
     else if(s.loading)h+='<p class="sub" style="margin:12px 0 6px">Checking <b>'+esc(s.name)+'</b> against the existing accounts…</p>';
@@ -950,7 +959,7 @@ function vUsers(){
   return h+tbl(["ID number","Name","Role","Program or position","Status","Actions"],list.map(function(u){
     var off=!!disabled[u.id],meta=[u.email||"No email on file",u.fid?subjText(fById(u.fid)):""].filter(Boolean).join(" · ");
     var status=off?'<span class="st s-declined">Disabled</span>':(u.setupPending?'<span class="st s-pending">Setup pending</span>':'<span class="st s-confirmed">Active</span>');
-    return ['<span class="mono">'+esc(u.id)+'</span>',esc(u.name)+'<div class="sub">'+esc(meta)+'</div>',ROLE[u.role],esc(u.role==="student"?programText(u.unit):u.unit),status,'<div class="acts">'+(u.id===st.user.id?"":'<button class="btn sm ghost" data-tog="'+esc(u.id)+'">'+(off?"Enable":"Disable")+'</button>')+'<button class="btn sm ghost" data-semail="'+esc(u.id)+'">'+(u.email?"Edit email":"Add email")+'</button><button class="btn sm ghost" data-rsp="'+esc(u.id)+'">Reset password</button></div>'];
+    return ['<span class="mono">'+esc(u.id)+'</span>',esc(u.name)+'<div class="sub">'+esc(meta)+'</div>',ROLE[u.role],esc(u.role==="student"?programText(u.unit):facultyPosition(u.unit)),status,'<div class="acts">'+(u.id===st.user.id?"":'<button class="btn sm ghost" data-tog="'+esc(u.id)+'">'+(off?"Enable":"Disable")+'</button>')+'<button class="btn sm ghost" data-semail="'+esc(u.id)+'">'+(u.email?"Edit email":"Add email")+'</button><button class="btn sm ghost" data-rsp="'+esc(u.id)+'">Reset password</button></div>'];
   }),USERS.length?"No accounts match the current search and filters. Adjust them or use Clear filters above.":"No accounts yet. Add an account above or import a list to get started.",null,"accounts");
 }
 var VF={done:vDone,pw:vPw,avail:vAvail,book:vBook,mine:vMine,inbox:vInbox,resched:vResched,chat:vChat,notif:vNotif,dash:vDash,all:vAll,users:vUsers,requests:vRequests,log:vLog};
