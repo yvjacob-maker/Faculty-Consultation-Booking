@@ -216,11 +216,11 @@ function bars(items){
 function sel(key,val,opts,lab){return '<div><label for="x'+key+'">'+lab+'</label><select id="x'+key+'" data-s="'+key+'">'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===val?" selected":"")+'>'+esc(o[1])+'</option>';}).join("")+'</select></div>';}
 var STATS=[["all","All statuses"],["pending","Pending"],["confirmed","Confirmed"],["completed","Completed"],["declined","Declined"],["cancelled","Cancelled"]];
 function dtCell(b){return '<div class="booking-datetime"><span class="booking-date">'+esc(nice(b.date))+'</span><span class="booking-time">'+t12(b.time)+'</span>'+(b.req?'<div class="booking-change">Change requested: '+esc(nice(b.req.date))+', '+t12(b.req.time)+'</div>':"")+'</div>';}
-function modeCell(b){
+function modeCell(b,hideExpiredMeetLink){
   var f=fById(b.fid),m=b.mode||"face",h='<b>'+MODES[m]+'</b>';
   if(m==="face")h+='<div class="sub">'+esc(f.room)+'</div>';
   else if(m==="chat")h+='<div class="sub">In-portal chat</div>';
-  else if(b.status==="confirmed"&&okMeet(f.meet))h+='<div class="sub"><a href="'+esc(f.meet)+'" target="_blank" rel="noopener noreferrer">Join Google Meet</a></div>';
+  else if(b.status==="confirmed"&&okMeet(f.meet)){if(!hideExpiredMeetLink||bookingWindowOpen(b))h+='<div class="sub"><a href="'+esc(f.meet)+'"'+(hideExpiredMeetLink?' data-meet-booking="'+esc(b.id)+'"':"")+' target="_blank" rel="noopener noreferrer">Join Google Meet</a></div>';}
   else h+='<div class="sub">'+(okMeet(f.meet)?"Link shown once confirmed":"Link to be provided")+'</div>';
   return h;
 }
@@ -329,7 +329,7 @@ function vMine(){
   var u=st.user,l=sortedNewest(bookings.filter(function(b){return b.sid===u.id;}));
   var h='<h1>My bookings</h1><p class="lead">Track your consultations. You can chat, request a different time, or cancel a booking.</p>';
   if(st.notice){h+='<div class="notice" role="status">'+esc(st.notice)+'</div>';st.notice="";}
-  return h+tbl(["Reference","Faculty and subject","Date and time","Type","Concern","Status","Actions"],l.map(function(b){var f=fById(b.fid);return ['<span class="mono">'+esc(b.ref)+'</span>',esc(f.name)+'<div class="sub">'+esc(b.topic)+'</div>',dtCell(b),modeCell(b),concernCell(b),tag(b.status),'<div class="acts"><button class="btn sm ghost" data-openchat="'+b.id+'">Chat</button>'+(active(b)&&!b.req?'<button class="btn sm ghost" data-rs2="'+b.id+'">Reschedule</button>':"")+(active(b)?'<button class="btn sm ghost" data-cancel="'+b.id+'">Cancel</button>':"")+'</div>'];}),"No bookings yet. Use Book a consultation to send your first request; submitted requests will appear here.",l.map(function(b){return b.id;}),"mineBookings");
+  return h+tbl(["Reference","Faculty and subject","Date and time","Type","Concern","Status","Actions"],l.map(function(b){var f=fById(b.fid);return ['<span class="mono">'+esc(b.ref)+'</span>',esc(f.name)+'<div class="sub">'+esc(b.topic)+'</div>',dtCell(b),modeCell(b,true),concernCell(b),tag(b.status),'<div class="acts"><button class="btn sm ghost" data-openchat="'+b.id+'">Chat</button>'+(active(b)&&!b.req?'<button class="btn sm ghost" data-rs2="'+b.id+'">Reschedule</button>':"")+(active(b)?'<button class="btn sm ghost" data-cancel="'+b.id+'">Cancel</button>':"")+'</div>'];}),"No bookings yet. Use Book a consultation to send your first request; submitted requests will appear here.",l.map(function(b){return b.id;}),"mineBookings");
 }
 function vDone(){
   var u=st.user,stu=u.role==="student",l=sorted(bookings.filter(function(b){return b.status==="completed"&&owns(u,b);})).reverse();
@@ -1521,6 +1521,10 @@ function tick(){
   if(st.user&&st.view==="chat"&&document.querySelector(".meet-card")){
     var meetBooking=getB(st.cb);
     if(!meetBooking||!active(meetBooking)||!bookingWindowOpen(meetBooking))render();
+  }
+  if(st.user&&st.view==="mine"){
+    var meetLinks=document.querySelectorAll("[data-meet-booking]");
+    for(var i=0;i<meetLinks.length;i++){var booking=getB(meetLinks[i].getAttribute("data-meet-booking"));if(!booking||!bookingWindowOpen(booking)){render();break;}}
   }
   if(!st.user){var l=lockLeft(),er=$("lerr"),bt=$("lbtn");
     if(l>0){if(er)er.textContent=lockMsg(l);}
