@@ -219,10 +219,11 @@ var STATS=[["all","All statuses"],["pending","Pending"],["confirmed","Confirmed"
 function dtCell(b){return '<div class="booking-datetime"><span class="booking-date">'+esc(nice(b.date))+'</span><span class="booking-time">'+t12(b.time)+'</span>'+(b.req?'<div class="booking-change">Change requested: '+esc(nice(b.req.date))+', '+t12(b.req.time)+'</div>':"")+'</div>';}
 function modeCell(b,hideExpiredMeetLink){
   var f=fById(b.fid),m=b.mode||"face",h='<b>'+MODES[m]+'</b>';
+  var isCompleted=b.status==="completed"||!!b.doneAt;
   if(m==="face")h+='<div class="sub">'+esc(f.room)+'</div>';
   else if(m==="chat")h+='<div class="sub">In-portal chat</div>';
   else if(b.status==="confirmed"&&okMeet(f.meet)){if(!hideExpiredMeetLink||bookingWindowOpen(b))h+='<div class="sub"><a href="'+esc(f.meet)+'"'+(hideExpiredMeetLink?' data-meet-booking="'+esc(b.id)+'"':"")+' target="_blank" rel="noopener noreferrer">Join Google Meet</a></div>';}
-  else h+='<div class="sub">'+(okMeet(f.meet)?"Link shown once confirmed":"Link to be provided")+'</div>';
+  else if(!isCompleted&&(!hideExpiredMeetLink||bookingWindowOpen(b)))h+='<div class="sub">'+(okMeet(f.meet)?"Link shown once confirmed":"Link to be provided")+'</div>';
   return h;
 }
 function openDays(f){var d=new Date(),out=[];d.setHours(0,0,0,0);for(var i=1;i<=28&&out.length<6;i++){var x=new Date(d);x.setDate(d.getDate()+i);if(f.days.indexOf(x.getDay())>-1)out.push(x);}return out;}
