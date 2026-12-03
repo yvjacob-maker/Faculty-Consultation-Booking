@@ -126,6 +126,23 @@ tbody tr:hover td{background:var(--hl)}
 .booking-list-table th:last-child{text-align:center}
 .booking-list-table td:last-child{text-align:center}
 .booking-list-table td:last-child .acts{display:inline-flex;justify-content:center;flex-wrap:nowrap;min-width:0}
+.faculty-inbox-table table{table-layout:fixed;width:100%;min-width:0}
+.faculty-inbox-table th{text-align:center;vertical-align:middle;padding:8px 7px;font-size:.82rem}
+.faculty-inbox-table th:first-child{text-align:left}
+.faculty-inbox-table td{vertical-align:middle;padding:8px 7px;font-size:.78rem;line-height:1.35}
+.faculty-inbox-table td:nth-child(4),.faculty-inbox-table td:nth-child(6){text-align:center}
+.faculty-inbox-table th:nth-child(1),.faculty-inbox-table td:nth-child(1){width:11%}
+.faculty-inbox-table th:nth-child(2),.faculty-inbox-table td:nth-child(2){width:13%}
+.faculty-inbox-table th:nth-child(3),.faculty-inbox-table td:nth-child(3){width:12%}
+.faculty-inbox-table th:nth-child(4),.faculty-inbox-table td:nth-child(4){width:9%}
+.faculty-inbox-table th:nth-child(5),.faculty-inbox-table td:nth-child(5){width:10%}
+.faculty-inbox-table th:nth-child(6),.faculty-inbox-table td:nth-child(6){width:7%}
+.faculty-inbox-table th:last-child,.faculty-inbox-table td:last-child{width:38%;text-align:center}
+.faculty-inbox-table td:last-child .acts{display:flex;justify-content:center;align-items:center;flex-wrap:nowrap;width:100%;min-width:0;gap:3px}
+.faculty-inbox-table td:last-child .acts .btn{flex:0 0 auto;white-space:nowrap;padding:4px 5px;font-size:.68rem}
+.faculty-inbox-table td:not(:last-child){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.faculty-inbox-table td .sub{display:block;font-size:.72rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.faculty-inbox-table td .mono{font-size:.70rem}
 .booking-list-table .st,.faculty-inbox-table .st{display:inline-flex;align-items:center}
 .booking-list-table .s-completed::before,.faculty-inbox-table .s-completed::before{background:var(--pri)}
 .booking-list-table .s-cancelled::before,.faculty-inbox-table .s-cancelled::before{background:var(--gray)}
