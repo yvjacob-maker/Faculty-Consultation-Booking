@@ -440,7 +440,7 @@ async function listAccountRequests() {
     `SELECT r.id, r.account_id, r.username, r.email, r.request_type, r.reason,
             r.account_verified, r.status, r.admin_email_status, r.admin_email_error,
             r.user_email_status, r.user_email_error, r.reviewed_by, r.reviewed_at,
-            r.created_at, a.full_name, a.is_disabled
+            r.read_at, r.created_at, a.full_name, a.is_disabled
      FROM account_requests r
      LEFT JOIN accounts a ON a.id = r.account_id
      ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END, r.created_at DESC, r.id DESC
@@ -451,8 +451,23 @@ async function listAccountRequests() {
     account_verified: Boolean(row.account_verified),
     is_disabled: row.is_disabled == null ? null : Boolean(row.is_disabled),
     created_at: dbTimestamp(row.created_at),
-    reviewed_at: dbTimestamp(row.reviewed_at)
+    reviewed_at: dbTimestamp(row.reviewed_at),
+    read_at: dbTimestamp(row.read_at)
   }));
+}
+
+async function setAccountRequestRead({ requestId, read }) {
+  const id = Number(requestId);
+  if (!Number.isSafeInteger(id) || id < 1) throw httpError(400, 'Invalid account request.');
+  if (typeof read !== 'boolean') throw httpError(400, 'Read status must be true or false.');
+
+  const request = await get('SELECT id FROM account_requests WHERE id = ?', [id]);
+  if (!request) throw httpError(404, 'Account request not found.');
+  await run(
+    'UPDATE account_requests SET read_at = ? WHERE id = ?',
+    [read ? new Date() : null, id]
+  );
+  return { read };
 }
 
 async function notifyAdminOfAccountRequest(requestId) {
@@ -1265,6 +1280,7 @@ module.exports = {
   createAccount,
   createAccountRequest,
   listAccountRequests,
+  setAccountRequestRead,
   notifyAdminOfAccountRequest,
   reviewAccountRequest,
   retryAccountRequestUserNotification,

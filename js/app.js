@@ -39,7 +39,7 @@ function concernCell(b){return '<b>'+esc(b.concern||"—")+'</b>'+(b.note?'<div 
 var VIEWS={
  student:[["book","Book a consultation"],["mine","My bookings"],["done","Completed"],["chat","Messages"],["notif","Notifications"],["resched","Reschedule",0],["pw","Change password"]],
  faculty:[["inbox","Consultation requests"],["done","Completed"],["chat","Messages"],["notif","Notifications"],["avail","My availability"],["resched","Reschedule",0],["pw","Change password"]],
- admin:[["dash","Overview"],["all","All bookings"],["users","Accounts"],["requests","Account Requests"],["log","Activity log"],["pw","Change password"]]
+ admin:[["dash","Overview"],["all","All bookings"],["users","Accounts"],["requests","Account Requests"],["email","Inbox",0],["log","Activity log"],["pw","Change password"]]
 };
 var KEY="sis-consult-v7",LKEY="sis-log-v7",DKEY="sis-disabled-v7",SKEY="sis-session-v7",TMPKEY="sis-temp-pw-v7",UKEY="sis-users-v7",FKEY="sis-fac-v7",CKEY="sis-chat-v7",NKEY="sis-notif-v7",RKEY="sis-read-v7";
 function load(k,d){try{var r=localStorage.getItem(k);if(r){var p=JSON.parse(r);if(p!==null&&typeof p==="object"&&(d===null||Array.isArray(p)===Array.isArray(d)))return p;}}catch(e){}return d;}
@@ -158,7 +158,7 @@ function themeBtn(){var d=theme()==="dark";return '<button type="button" class="
 function themeSwitch(){var d=theme()==="dark";return '<button type="button" class="tsw" role="switch" aria-checked="'+d+'" data-theme-toggle="1" aria-label="Dark mode">'+SUN+'<span class="trk"><span class="knob"></span></span>'+MOON+'</button>';}
 function clocks(){var d=new Date(),t=d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit",second:"2-digit"}),dt=d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"});document.querySelectorAll("[data-ct]").forEach(function(n){n.textContent=t;});document.querySelectorAll("[data-cd]").forEach(function(n){n.textContent=dt;});}
 
-var st={showLogin:new URLSearchParams(location.search).get("login")==="1",policyModal:null,brf:"all",bpf:"all",lq:"",lrf:"all",lpf:"all",uq:"",urf:"all",upf:"all",requestQuery:"",requestType:"all",requestStatus:"all",pages:{},aform:null,aerrors:{},accountBusy:false,messageBusy:false,bookingBusy:false,pwlist:null,pwpop:null,pwfocus:false,pwErrors:{},emailAcct:null,emailFocus:false,confirm:null,confirmFocus:false,lrole:"student",lpw:"",lid:"",lerr:"",loginErrors:{},user:null,view:"",nf:"",crashed:false,mustChange:false,fac:null,date:null,time:null,mode:"face",form:{em:"",cn:CONCERNS[0],nt:"",rs:""},err:"",errScope:"",notice:"",ff:"pending",as:"all",af:"all",q:"",cb:null,rb:null,rdate:null,rtime:null,imp:null,impRole:"student",impSeq:0,mail:null,mailBusy:false,accountRequests:null,accountRequestsBusy:false,accountRequestsAt:0,accountRequestsError:"",accountStatusBusy:false,accountStatusAt:0,accountStatusError:"",aerr:"",perr:"",pok:""};
+var st={showLogin:new URLSearchParams(location.search).get("login")==="1",policyModal:null,brf:"all",bpf:"all",lq:"",lrf:"all",lpf:"all",uq:"",urf:"all",upf:"all",requestQuery:"",requestType:"all",requestStatus:"all",mailboxTab:"requests",mailboxQuery:"",mailboxStatus:"all",mailboxSelected:null,mailboxDelivery:null,pages:{},aform:null,aerrors:{},accountBusy:false,messageBusy:false,bookingBusy:false,pwlist:null,pwpop:null,pwfocus:false,pwErrors:{},emailAcct:null,emailFocus:false,confirm:null,confirmFocus:false,lrole:"student",lpw:"",lid:"",lerr:"",loginErrors:{},user:null,view:"",nf:"",crashed:false,mustChange:false,fac:null,date:null,time:null,mode:"face",form:{em:"",cn:CONCERNS[0],nt:"",rs:""},err:"",errScope:"",notice:"",ff:"pending",as:"all",af:"all",q:"",cb:null,rb:null,rdate:null,rtime:null,imp:null,impRole:"student",impSeq:0,mail:null,mailBusy:false,accountRequests:null,accountRequestsBusy:false,accountRequestsAt:0,accountRequestsError:"",accountStatusBusy:false,accountStatusAt:0,accountStatusError:"",aerr:"",perr:"",pok:""};
 function logEv(a,d,who){who=who||st.user;logs.push({t:new Date().toISOString(),u:who?who.name:"Unknown",ro:who?who.role:"none",a:a,d:d||"",uid:(who&&who.id)?who.id:""});saveAll();}
 function notify(to,text,kind,bid){if(!to)return;notifs.push({id:rid("n"),to:to,t:new Date().toISOString(),kind:kind,text:text,bid:bid||"",read:false});put(NKEY,notifs.slice(-500));}
 function getB(id){return bookings.filter(function(b){return b.id===id;})[0];}
@@ -656,7 +656,7 @@ function refreshMail(force){
     })
     .then(function(){
       st.mailBusy=false;
-      if(st.user&&st.user.role==="admin"&&st.view==="users"&&!st.pwpop&&!st.emailAcct)render();
+      if(st.user&&st.user.role==="admin"&&(st.view==="users"||st.view==="email")&&!st.pwpop&&!st.emailAcct)render();
     });
 }
 function retryMail(id){
@@ -725,7 +725,10 @@ function refreshAccountRequests(force){
     .catch(function(error){st.accountRequestsError=error.message||"Could not load account requests.";})
     .then(function(){
       st.accountRequestsBusy=false;
-      if(st.user&&st.user.role==="admin"&&st.view==="requests")render();
+      if(st.user&&st.user.role==="admin"){
+        if(st.view==="requests"||st.view==="email")render();
+        else setBadge('.ibtn[data-menu="mail"]',inboxUnreadCount());
+      }
     });
 }
 function vRequests(){
@@ -765,6 +768,78 @@ function vRequests(){
   });
   var empty=st.accountRequests.length?"No account requests match these filters.":"No account requests have been submitted yet.";
   return h+tbl(["User","Registered email","Reason","Account match","Submitted","Admin email","User email","Action"],requestRows,empty,null,"accountRequests");
+}
+function inboxRequest(id){
+  return (st.accountRequests||[]).filter(function(request){return String(request.id)===String(id);})[0]||null;
+}
+function openInboxRequest(id){
+  var request=inboxRequest(id);
+  if(!request)return;
+  st.mailboxSelected=String(id);
+  st.mailboxDelivery=null;
+  render();
+  if(request.read_at)return;
+  reqJSON("/api/admin/account-requests/"+encodeURIComponent(id)+"/read",{
+    method:"PATCH",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({read:true})
+  }).then(function(){
+    var current=inboxRequest(id);
+    if(current)current.read_at=new Date().toISOString();
+    if(st.view==="email")render();
+    setBadge('.ibtn[data-menu="mail"]',inboxUnreadCount());
+  }).catch(function(error){toast(error.message||"The request could not be marked as read.");});
+}
+function inboxUnreadCount(){
+  return (st.accountRequests||[]).filter(function(request){return !request.read_at;}).length;
+}
+function vEmail(){
+  setTimeout(function(){refreshAccountRequests(false);refreshMail(false);},0);
+  var requests=st.accountRequests||[],query=String(st.mailboxQuery||"").trim().toLowerCase();
+  var tab=st.mailboxTab==="emails"?"emails":"requests",filtered;
+  var h='<h1>Inbox</h1><p class="lead">Customer account requests and account email delivery activity, stored in the secure backend database.</p><div class="acts inbox-tabs"><button type="button" class="btn sm'+(tab==="requests"?"":" ghost")+'" data-inbox-tab="requests">Customer requests <span class="nbadge">'+inboxUnreadCount()+' unread</span></button><button type="button" class="btn sm'+(tab==="emails"?"":" ghost")+'" data-inbox-tab="emails">Outgoing emails</button><button type="button" class="btn sm ghost" data-inbox-refresh="1">Refresh</button></div>';
+  if(tab==="requests"){
+    if(st.accountRequestsError)h+='<p class="err" role="alert">'+esc(st.accountRequestsError)+'</p>';
+    var statusOptions=[["all","All statuses"],["unread","Unread"],["pending","Pending"],["approved","Approved"],["rejected","Rejected"]];
+    h+=fbar("mailboxQuery","mailboxSearch","Name, email, user ID or message…",sel("mailboxStatus",st.mailboxStatus,statusOptions,"Status"),"inbox");
+    filtered=requests.filter(function(request){
+      if(st.mailboxStatus==="unread"&&request.read_at)return false;
+      if(st.mailboxStatus!=="all"&&st.mailboxStatus!=="unread"&&request.status!==st.mailboxStatus)return false;
+      if(query&&[request.full_name,request.username,request.email,request.reason,request.request_type].join(" ").toLowerCase().indexOf(query)<0)return false;
+      return true;
+    }).sort(function(a,b){return String(b.created_at||"").localeCompare(String(a.created_at||""));});
+    var selected=inboxRequest(st.mailboxSelected);
+    var list=st.accountRequests===null?'<p class="empty">'+(st.accountRequestsBusy?"Loading customer requests…":"Customer requests are not available.")+'</p>':(filtered.length?filtered.map(function(request){
+      var selectedClass=String(request.id)===String(st.mailboxSelected)?" selected":"";
+      return '<button type="button" class="inbox-item'+selectedClass+(request.read_at?"":" unread")+'" data-inbox-request="'+esc(request.id)+'"><span class="inbox-item-head"><b>'+esc(request.full_name||request.username)+'</b>'+tag(request.status)+'</span><span class="sub">'+esc(request.email)+' · '+esc(request.request_type.replace(/_/g," "))+'</span><span class="inbox-preview">'+esc(request.reason)+'</span><small>'+esc(ts(request.created_at))+'</small></button>';
+    }).join(""):'<p class="empty">'+(requests.length?"No requests match your search and status.":"No customer requests have been submitted.")+'</p>');
+    var detail='<div class="panel inbox-detail"><p class="empty">Select a customer request to read its full message and manage its status.</p></div>';
+    if(selected){
+      var actions='<button type="button" class="btn sm ghost" data-inbox-read="'+esc(selected.id)+'" data-read="'+(selected.read_at?"false":"true")+'">'+(selected.read_at?"Mark unread":"Mark read")+'</button>';
+      if(selected.status==="pending")actions+=(selected.account_verified?'<button type="button" class="btn sm ok" data-request-action="approved" data-request-id="'+esc(selected.id)+'">Approve</button>':'')+'<button type="button" class="btn sm danger" data-request-action="rejected" data-request-id="'+esc(selected.id)+'">Reject</button>';
+      if(selected.admin_email_status==="failed")actions+='<button type="button" class="btn sm ghost" data-retry-admin-email="'+esc(selected.id)+'">Retry admin email</button>';
+      if(selected.user_email_status==="failed"&&selected.account_verified)actions+='<button type="button" class="btn sm ghost" data-retry-user-email="'+esc(selected.id)+'">Retry customer email</button>';
+      detail='<article class="panel inbox-detail"><div class="chead"><div><h2>'+esc(selected.full_name||selected.username)+'</h2><p class="sub">'+esc(selected.email)+' · '+esc(selected.username)+'</p></div>'+tag(selected.status)+'</div><dl class="inbox-meta"><div><dt>Request type</dt><dd>'+esc(selected.request_type.replace(/_/g," "))+'</dd></div><div><dt>Received</dt><dd>'+esc(ts(selected.created_at))+'</dd></div><div><dt>Account match</dt><dd>'+((selected.account_verified)?'Verified':'Not verified')+'</dd></div></dl><h3>Message</h3><p class="inbox-message">'+esc(selected.reason)+'</p><div class="acts inbox-actions">'+actions+'</div></article>';
+    }
+    return h+'<div class="inbox-layout"><section class="panel inbox-list" aria-label="Customer requests">'+list+'</section>'+detail+'</div>';
+  }
+  var mail=st.mail;
+  if(st.mailBusy&&!mail)h+='<div class="panel"><p class="sub">Loading email records…</p></div>';
+  if(mail&&mail.err)h+='<p class="err" role="alert">'+esc(mail.err)+'</p>';
+  if(mail&&mail.configured===false)h+='<p class="hint">Email is not configured. Configure SMTP before retrying deliveries.</p>';
+  var deliveries=mail&&mail.rows?mail.rows:[];
+  filtered=deliveries.filter(function(delivery){
+    if(st.mailboxStatus!=="all"&&delivery.status!==st.mailboxStatus)return false;
+    return !query||[delivery.full_name,delivery.username,delivery.recipient,delivery.kind,delivery.last_error,delivery.status].join(" ").toLowerCase().indexOf(query)>-1;
+  });
+  h+=fbar("mailboxQuery","mailboxSearch","Account, recipient or delivery result…",sel("mailboxStatus",st.mailboxStatus,[["all","All statuses"],["pending","Pending"],["sent","Sent"],["failed","Failed"]],"Delivery status"),"inbox");
+  var selectedDelivery=deliveries.filter(function(delivery){return String(delivery.id)===String(st.mailboxDelivery);})[0];
+  var deliveryList=!mail&&st.mailBusy?'<p class="empty">Loading email records…</p>':(filtered.length?filtered.map(function(delivery){
+    return '<button type="button" class="inbox-item'+(String(delivery.id)===String(st.mailboxDelivery)?" selected":"")+'" data-inbox-delivery="'+esc(delivery.id)+'"><span class="inbox-item-head"><b>'+esc(delivery.full_name||delivery.username)+'</b>'+mailChip(delivery.status)+'</span><span class="sub">'+esc(delivery.recipient)+' · '+esc(delivery.kind)+'</span><span class="inbox-preview">'+esc(delivery.status==="failed"?(delivery.last_error||"Delivery failed."):delivery.status==="pending"?"Waiting to send.":"Email delivered.")+'</span><small>'+esc(ts(delivery.updated_at))+'</small></button>';
+  }).join(""):'<p class="empty">'+(deliveries.length?"No email records match your search and status.":"No outgoing emails have been queued.")+'</p>');
+  var canRetryDelivery=selectedDelivery&&(!selectedDelivery.password_set||selectedDelivery.must_change_password);
+  var deliveryDetail=selectedDelivery?'<article class="panel inbox-detail"><div class="chead"><div><h2>'+esc(selectedDelivery.full_name||selectedDelivery.username)+'</h2><p class="sub">'+esc(selectedDelivery.recipient)+'</p></div>'+mailChip(selectedDelivery.status)+'</div><dl class="inbox-meta"><div><dt>Type</dt><dd>'+esc(selectedDelivery.kind)+'</dd></div><div><dt>Attempts</dt><dd>'+esc(selectedDelivery.attempts||0)+'</dd></div><div><dt>Last updated</dt><dd>'+esc(ts(selectedDelivery.updated_at))+'</dd></div></dl><p class="inbox-message">'+esc(selectedDelivery.status==="failed"?(selectedDelivery.last_error||"Delivery failed."):selectedDelivery.status==="pending"?"This email is waiting to send.":"Email delivered.")+'</p>'+(canRetryDelivery?'<div class="acts"><button type="button" class="btn sm ghost" data-retrymail="'+esc(selectedDelivery.id)+'">'+(selectedDelivery.status==="sent"?"Issue new password and email":"Retry email")+'</button></div>':"")+'<p class="hint">Retrying a credential email generates a new temporary password and invalidates the previous one.</p></article>':'<div class="panel inbox-detail"><p class="empty">Select an email record to view its delivery details.</p></div>';
+  return h+'<div class="inbox-layout"><section class="panel inbox-list" aria-label="Outgoing emails">'+deliveryList+'</section>'+deliveryDetail+'</div>';
 }
 function mailPanel(){
   var m=st.mail,h='<div class="panel"><div class="chead"><h2>Account email delivery</h2><button type="button" class="btn sm ghost" data-mailrefresh="1">Refresh</button></div>';
@@ -962,14 +1037,14 @@ function vUsers(){
     return ['<span class="mono">'+esc(u.id)+'</span>',esc(u.name)+'<div class="sub">'+esc(meta)+'</div>',ROLE[u.role],esc(u.role==="student"?programText(u.unit):facultyPosition(u.unit)),status,'<div class="acts">'+(u.id===st.user.id?"":'<button class="btn sm ghost" data-tog="'+esc(u.id)+'">'+(off?"Enable":"Disable")+'</button>')+'<button class="btn sm ghost" data-semail="'+esc(u.id)+'">'+(u.email?"Edit email":"Add email")+'</button><button class="btn sm ghost" data-rsp="'+esc(u.id)+'">Reset password</button></div>'];
   }),USERS.length?"No accounts match the current search and filters. Adjust them or use Clear filters above.":"No accounts yet. Add an account above or import a list to get started.",null,"accounts");
 }
-var VF={done:vDone,pw:vPw,avail:vAvail,book:vBook,mine:vMine,inbox:vInbox,resched:vResched,chat:vChat,notif:vNotif,dash:vDash,all:vAll,users:vUsers,requests:vRequests,log:vLog};
+var VF={done:vDone,pw:vPw,avail:vAvail,book:vBook,mine:vMine,inbox:vInbox,resched:vResched,chat:vChat,notif:vNotif,dash:vDash,all:vAll,users:vUsers,requests:vRequests,email:vEmail,log:vLog};
 
 function nfHTML(){return '<div class="panel nf"><div class="code404">404</div><h1>Page not found</h1><p class="lead">The page “'+esc(st.nf)+'” does not exist in this system. It may have been moved, or the address may be mistyped.</p><div class="acts"><button class="btn" data-v="'+VIEWS[st.user.role][0][0]+'">Go to my dashboard</button></div></div>';}
 function crash(err){
   st.crashed=true;
   $("app").innerHTML='<div class="login"><div class="panel nf"><div class="code404">Error</div><h1>Something went wrong</h1><p class="lead">The page ran into an unexpected problem. Your saved data is safe in this browser.</p><p class="sub mono">'+esc(String(err&&err.message||err||"Unknown error"))+'</p><div class="acts"><button class="btn" data-recover="1">Reload the system</button></div></div></div>';
 }
-var ICONS={book:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',mine:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',chat:'<path d="M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-5.5A8 8 0 1 1 21 12z"/>',notif:'<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',avail:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',dash:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',all:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5a3.5 3.5 0 0 1 0 7M22 21c0-3-1.5-4.8-4-5.6"/>',log:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',pw:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',resched:'<path d="M3 12a9 9 0 0 1 15.5-6.3L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.3L3 16M3 21v-5h5"/>'};
+var ICONS={book:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',mine:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',chat:'<path d="M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-5.5A8 8 0 1 1 21 12z"/>',notif:'<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',avail:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',dash:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',all:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5a3.5 3.5 0 0 1 0 7M22 21c0-3-1.5-4.8-4-5.6"/>',log:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',pw:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',resched:'<path d="M3 12a9 9 0 0 1 15.5-6.3L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.3L3 16M3 21v-5h5"/>'};
 function ic(k,sz){sz=sz||22;return '<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[k]||"")+'</svg>';}
 function initials(n){return n.split(/\s+/).filter(function(w){return /^[A-Za-z]/.test(w)&&!/^(Dr|Prof|Engr)\.$/.test(w);}).slice(0,2).map(function(w){return w[0].toUpperCase();}).join("")||"U";}
 function ibtn(key,label,n){return '<button class="ibtn" data-menu="'+key+'" aria-haspopup="true" aria-expanded="'+(st.menu===key)+'" aria-label="'+label+(n?" ("+n+" new)":"")+'" title="'+label+'">'+ic(key,20)+(n?'<span class="ib">'+n+'</span>':"")+'</button>';}
@@ -1006,7 +1081,7 @@ function render(){
     else body=VF[st.view]();
     var ddn=(u.role!=="admin"&&st.menu==="notif")?ddNotif(u):"",ddc=(u.role!=="admin"&&st.menu==="chat")?ddChat(u):"";
     var links=VIEWS[u.role].filter(function(v){return v[2]!==0&&v[0]!=="pw"&&v[0]!=="chat"&&v[0]!=="notif";}).map(function(v){return '<button data-v="'+v[0]+'"'+(v[0]===st.view&&!st.nf?' aria-current="page"':"")+'>'+v[1]+'</button>';}).join("");
-    var icons=u.role==="admin"?"":'<div class="usermenu">'+ibtn("notif","Notifications",unread(u)+unseenRem(u))+ddn+'</div><div class="usermenu">'+ibtn("chat","Messages",unreadMsgs(u))+ddc+'</div>';
+    var icons=u.role==="admin"?'<div class="usermenu">'+ibtn("mail","Inbox",inboxUnreadCount())+'</div>':'<div class="usermenu">'+ibtn("notif","Notifications",unread(u)+unseenRem(u))+ddn+'</div><div class="usermenu">'+ibtn("chat","Messages",unreadMsgs(u))+ddc+'</div>';
     var menu=st.menu==="user"?'<div class="umenu" role="menu"><div class="uhead"><b>'+esc(u.name)+'</b><span>'+ROLE[u.role]+' · '+esc(u.id)+'</span></div>'+(u.role==="admin"?"":'<button role="menuitem" data-v="notif">Notifications</button><button role="menuitem" data-v="chat">Messages</button>')+'<button role="menuitem" data-v="pw">Change password</button><hr><button role="menuitem" data-out="1">Log out</button></div>':"";
     var modal=st.detail?detailHTML():"";
     var pwmodal=st.pwpop?pwPopupHTML():"";
@@ -1202,7 +1277,7 @@ async function doLogin(){
   st.user=u;st.mustChange=!!serverUser.mustChangePassword;st.showpw=false;st.menu=false;st.lerr="";st.lid="";st.lpw="";st.mail=null;st.perr="";st.pok="";resetForm();st.nf="";st.crashed=false;st.enter=true;st.navIn=true;
   var hv=hashRoute();st.view=VIEWS[u.role][0][0];if(hv&&VF[hv]&&canView(hv))st.view=hv;
   try{sessionStorage.setItem(SKEY,u.id);if(st.mustChange)sessionStorage.setItem(TMPKEY,"1");else sessionStorage.removeItem(TMPKEY);history.replaceState(null,"","#/"+st.view);}catch(x){}
-  logEv("Signed in","",u);window.scrollTo(0,0);render();
+  logEv("Signed in","",u);window.scrollTo(0,0);render();if(u.role==="admin")refreshAccountRequests(true);
 }
 
 document.addEventListener("submit",function(e){
@@ -1232,7 +1307,7 @@ document.addEventListener("input",function(e){
   }
   if(t.dataset&&t.dataset.confirmreason&&st.confirm){st.confirm.reason=t.value;st.confirm.error="";t.setAttribute("aria-invalid","false");var cancelError=$("cancelreasonerr");if(cancelError)cancelError.textContent="";}
   if(t.id==="p1"||t.id==="p2"){var pc=$("pwcheck");if(pc){var q1=$("p1"),q2=$("p2");pc.innerHTML=pwReqHTML(q1?q1.value:"",q2?q2.value:"");}}
-  if(t.dataset&&t.dataset.q){st[t.dataset.q]=t.value;var pageKey={q:"allBookings",lq:"activityLog",uq:"accounts",requestQuery:"accountRequests"}[t.dataset.q];if(pageKey)st.pages[pageKey]=1;render();var qi=$(t.id);if(qi){qi.focus();try{qi.setSelectionRange(qi.value.length,qi.value.length);}catch(x){}}}
+  if(t.dataset&&t.dataset.q){st[t.dataset.q]=t.value;var pageKey={q:"allBookings",lq:"activityLog",uq:"accounts",requestQuery:"accountRequests",mailboxQuery:"email"}[t.dataset.q];if(pageKey)st.pages[pageKey]=1;render();var qi=$(t.id);if(qi){qi.focus();try{qi.setSelectionRange(qi.value.length,qi.value.length);}catch(x){}}}
 });
 document.addEventListener("change",function(e){
   var t=e.target,d=t.dataset||{};
@@ -1256,7 +1331,7 @@ document.addEventListener("change",function(e){
   if(t.id==="nu"){if(st.aform)st.aform.aunit=t.value;clearFieldError(t,st.aerrors,"aunit");return;}
   if(d.s){
     st[d.s]=t.value;
-    var pageKey={ff:"facultyInbox",as:"allBookings",af:"allBookings",brf:"allBookings",bpf:"allBookings",lrf:"activityLog",lpf:"activityLog",urf:"accounts",upf:"accounts",requestType:"accountRequests",requestStatus:"accountRequests"}[d.s];
+    var pageKey={ff:"facultyInbox",as:"allBookings",af:"allBookings",brf:"allBookings",bpf:"allBookings",lrf:"activityLog",lpf:"activityLog",urf:"accounts",upf:"accounts",requestType:"accountRequests",requestStatus:"accountRequests",mailboxStatus:"email"}[d.s];
     if(pageKey)st.pages[pageKey]=1;
     if(d.s==="impRole")st.pages.importPreview=1;
     if(d.s==="impRole"&&st.imp&&st.imp.table)previewImport(st.imp.name,st.imp.table);
@@ -1319,6 +1394,23 @@ document.addEventListener("click",function(e){
     try{if(action)action(reason);}catch(confirmError){confirmation.busy=false;st.confirm=confirmation;render();throw confirmError;}return;
   }
   if(d.out){openConfirm("Sign out","Are you sure you want to sign out of your account?","Sign out",signOut,true);return;}
+  if(d.inboxTab&&u.role==="admin"){st.mailboxTab=d.inboxTab==="emails"?"emails":"requests";st.mailboxStatus="all";st.mailboxSelected=null;st.mailboxDelivery=null;render();return;}
+  if(d.inboxRequest&&u.role==="admin"){openInboxRequest(d.inboxRequest);return;}
+  if(d.inboxDelivery&&u.role==="admin"){st.mailboxDelivery=d.inboxDelivery;st.mailboxSelected=null;render();return;}
+  if(d.inboxRead&&u.role==="admin"){
+    var readValue=d.read==="true";
+    reqJSON("/api/admin/account-requests/"+encodeURIComponent(d.inboxRead)+"/read",{
+      method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({read:readValue})
+    }).then(function(){
+      var request=inboxRequest(d.inboxRead);
+      if(request)request.read_at=readValue?new Date().toISOString():null;
+      render();
+      setBadge('.ibtn[data-menu="mail"]',inboxUnreadCount());
+    }).catch(function(error){toast(error.message||"The request read status could not be updated.");});
+    return;
+  }
+  if(d.inboxRefresh&&u.role==="admin"){refreshAccountRequests(true);refreshMail(true);return;}
+  if(d.menu==="mail"&&u.role==="admin"){route("email");return;}
   if(d.menu){st.menu=(st.menu===d.menu)?"":d.menu;render();return;}
   if(d.nid){openNotif(d.nid);return;}
   if(d.gobid){gotoBooking(d.gobid);return;}
@@ -1351,7 +1443,7 @@ document.addEventListener("click",function(e){
   else if(d.cancel){b=getB(d.cancel);if(u.role==="student"&&b&&b.sid===u.id&&active(b)){openConfirm("Cancel booking","Please provide a reason before cancelling this booking.","Cancel booking",function(reason){cancelB(b.id,reason);toast("Booking cancelled");},true,{reasonRequired:true,reason:"",error:""});}}
   else if(d.ok||d.no){b=getB(d.ok||d.no);if(u.role==="faculty"&&b&&b.fid===u.fid&&b.status==="pending"){var yes=!!d.ok;decide(b.id,yes?"confirmed":"declined");toast(yes?"Consultation confirmed":"Request declined");}}
   else if(d.appr||d.keep){b=getB(d.appr||d.keep);if(u.role==="faculty"&&b&&b.fid===u.fid&&b.req){resolveReq(b.id,!!d.appr);}}
-  else if(d.clrf&&u.role==="admin"){var K={bookings:{as:"all",af:"all",brf:"all",bpf:"all",q:""},log:{lq:"",lrf:"all",lpf:"all"},users:{uq:"",urf:"all",upf:"all"},accountRequests:{requestQuery:"",requestType:"all",requestStatus:"all"}}[d.clrf];if(K){Object.keys(K).forEach(function(k){st[k]=K[k];});var pageKey={bookings:"allBookings",log:"activityLog",users:"accounts",accountRequests:"accountRequests"}[d.clrf];if(pageKey)st.pages[pageKey]=1;render();}}
+  else if(d.clrf&&u.role==="admin"){var K={bookings:{as:"all",af:"all",brf:"all",bpf:"all",q:""},log:{lq:"",lrf:"all",lpf:"all"},users:{uq:"",urf:"all",upf:"all"},accountRequests:{requestQuery:"",requestType:"all",requestStatus:"all"},inbox:{mailboxQuery:"",mailboxStatus:"all"}}[d.clrf];if(K){Object.keys(K).forEach(function(k){st[k]=K[k];});var pageKey={bookings:"allBookings",log:"activityLog",users:"accounts",accountRequests:"accountRequests",inbox:"email"}[d.clrf];if(pageKey)st.pages[pageKey]=1;render();}}
   else if(d.tog){id=d.tog;if(u.role==="admin"&&id!==u.id&&uById(id))toggleAccountStatus(id);}
   else if(el.id==="impclr"&&u.role==="admin"){st.imp=null;st.impSeq=(st.impSeq||0)+1;render();}
   else if(el.id==="impgo"&&u.role==="admin"){startImport();}
@@ -1478,11 +1570,13 @@ window.addEventListener("resize",onScroll);
 document.addEventListener("focusin",function(e){if(e.target.closest&&e.target.closest(".nb"))document.body.classList.remove("nav-hidden");});
 $("totop").addEventListener("click",function(){var rm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;window.scrollTo({top:0,behavior:rm?"auto":"smooth"});});
 function setBadge(q,n){var b=document.querySelector(q);if(!b)return;var ib=b.querySelector(".ib");if(n>0){if(!ib){ib=document.createElement("span");ib.className="ib";b.appendChild(ib);}ib.textContent=n;}else if(ib)ib.remove();}
-function refreshBadges(){var u=st.user;if(!u||u.role==="admin")return;setBadge('.ibtn[data-menu="notif"]',unread(u)+unseenRem(u));setBadge('.ibtn[data-menu="chat"]',unreadMsgs(u));}
+function refreshBadges(){var u=st.user;if(!u)return;if(u.role==="admin"){setBadge('.ibtn[data-menu="mail"]',inboxUnreadCount());return;}setBadge('.ibtn[data-menu="notif"]',unread(u)+unseenRem(u));setBadge('.ibtn[data-menu="chat"]',unreadMsgs(u));}
 setInterval(tick,1000);
+setInterval(function(){if(st.user&&st.user.role==="admin")refreshAccountRequests(false);},30000);
 if(st.user){var hv0=hashRoute();if(hv0){if(VF[hv0])st.view=hv0;else st.nf=hv0;}}
 render();
 if(st.user){
+  if(st.user.role==="admin")refreshAccountRequests(false);
   fetch("/api/session",{credentials:"same-origin"}).then(function(r){return r.ok?r.json():null;}).then(function(d){
     if(!st.user||!d)return;
     if(!d.user||d.user.username!==st.user.id||d.user.role!==st.user.role){expireClientSession();return;}

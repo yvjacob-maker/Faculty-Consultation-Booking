@@ -157,6 +157,7 @@ async function migrate() {
       user_email_error TEXT,
       reviewed_by VARCHAR(191),
       reviewed_at VARCHAR(64),
+      read_at TIMESTAMP NULL DEFAULT NULL,
       created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       KEY idx_account_requests_status (status, created_at),
       KEY idx_account_requests_account (account_id),
@@ -168,6 +169,13 @@ async function migrate() {
   await execAsync(
     "ALTER TABLE account_requests MODIFY request_type ENUM('forgot_password','account_reactivation','other_concerns') NOT NULL"
   );
+  const accountRequestColumns = await allAsync(
+    'SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?',
+    [database, 'account_requests']
+  );
+  if (!accountRequestColumns.some(column => column.COLUMN_NAME === 'read_at')) {
+    await execAsync('ALTER TABLE account_requests ADD COLUMN read_at TIMESTAMP NULL DEFAULT NULL');
+  }
   await execAsync(`
     CREATE TABLE IF NOT EXISTS account_password_reset_tokens (
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,

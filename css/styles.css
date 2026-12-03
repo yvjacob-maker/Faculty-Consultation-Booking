@@ -143,6 +143,27 @@ tbody tr:hover td{background:var(--hl)}
 .account-requests-table td:nth-child(5) .booking-datetime{align-items:flex-start;min-width:0}
 .account-requests-table .btn.sm{min-height:30px;padding:5px 8px;font-size:.78rem;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
 .request-refresh{margin-bottom:16px}
+.inbox-tabs{margin-bottom:14px}
+.inbox-tabs .nbadge{margin-left:5px}
+.inbox-layout{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.inbox-list{padding:8px;margin:0;max-height:680px;overflow:auto}
+.inbox-item{display:flex;width:100%;flex-direction:column;gap:4px;text-align:left;background:transparent;color:var(--ink);border:1px solid transparent;border-radius:10px;padding:11px 12px;cursor:pointer;margin-bottom:4px;transition:background .2s,border-color .2s}
+.inbox-item:hover{background:var(--glass2);border-color:var(--line)}
+.inbox-item.selected{background:var(--sel);border-color:var(--selb);box-shadow:inset 3px 0 0 var(--pri)}
+.inbox-item.unread .inbox-item-head::before{content:"";width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:var(--pri)}
+.inbox-item-head{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.inbox-item-head b{min-width:0;overflow-wrap:anywhere}
+.inbox-preview{display:-webkit-box;overflow:hidden;color:var(--mute);font-size:.88rem;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.inbox-item small{color:var(--mute);font-size:.76rem}
+.inbox-detail{min-width:0;margin:0}
+.inbox-detail .chead h2{margin-bottom:2px}
+.inbox-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:16px 0}
+.inbox-meta div{padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--glass2)}
+.inbox-meta dt{color:var(--mute);font-size:.76rem}
+.inbox-meta dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
+.inbox-message{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--glass2)}
+.inbox-actions{margin-top:14px}
+@media(max-width:860px){.inbox-layout{grid-template-columns:1fr}.inbox-list{max-height:360px}}
 .empty{padding:18px 14px;color:var(--mute)}
 .notice{padding:11px 16px;margin-bottom:12px;border-left:4px solid var(--ok)}
 .tb{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px}

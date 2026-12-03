@@ -426,6 +426,14 @@ app.get('/api/admin/account-requests', requireRole('administrator'), wrap(async 
   res.set('Cache-Control', 'no-store');
   res.json({ requests });
 }));
+app.patch('/api/admin/account-requests/:id/read', requireRole('administrator'), wrap(async (req, res) => {
+  const result = await accounts.setAccountRequestRead({
+    requestId: req.params.id,
+    read: req.body.read
+  });
+  res.set('Cache-Control', 'no-store');
+  res.json(result);
+}));
 app.patch('/api/admin/account-requests/:id', requireRole('administrator'), wrap(async (req, res) => {
   const result = await accounts.reviewAccountRequest({
     requestId: req.params.id,
