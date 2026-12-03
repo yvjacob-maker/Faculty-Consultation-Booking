@@ -328,7 +328,7 @@ function vBook(){
 }
 function vMine(){
   var u=st.user,l=sortedNewest(bookings.filter(function(b){return b.sid===u.id;}));
-  var h='<h1>My bookings</h1><p class="lead">Track your consultations. You can chat, request a different time, or cancel a booking.</p>';
+  var h='<h1 class="mine-bookings-title">My bookings</h1><p class="lead">Track your consultations. You can chat, request a different time, or cancel a booking.</p>';
   if(st.notice){h+='<div class="notice" role="status">'+esc(st.notice)+'</div>';st.notice="";}
   return h+tbl(["Reference","Faculty and subject","Date and time","Type","Concern","Status","Actions"],l.map(function(b){var f=fById(b.fid);return ['<span class="mono">'+esc(b.ref)+'</span><div class="sub">Requested '+esc(ts(b.created))+'</div>','<b>'+esc(f.name)+'</b><div class="sub">'+esc(b.topic)+'</div>',dtCell(b),modeCell(b,true),concernCell(b),tagDot(b.status),'<div class="acts"><button class="btn sm ghost" data-openchat="'+b.id+'">Chat</button>'+(active(b)&&!b.req?'<button class="btn sm ghost" data-rs2="'+b.id+'">Reschedule</button>':"")+(active(b)?'<button class="btn sm ghost" data-cancel="'+b.id+'">Cancel</button>':"")+'</div>'];}),"No bookings yet. Use Book a consultation to send your first request; submitted requests will appear here.",l.map(function(b){return b.id;}),"mineBookings");
 }
