@@ -290,6 +290,7 @@ async function sendCredentialsEmail({ to, name, username, password }) {
     '',
     'For your security you must change this temporary password immediately after signing in.',
     'The temporary password stops working once you set a new one.',
+    'Sign In & Change Password: https://ccsched.site',
     'If you did not expect this account, please contact the CCS Admin Office.',
     '',
     'College of Computer Studies',
@@ -307,6 +308,8 @@ async function sendCredentialsEmail({ to, name, username, password }) {
         <p style="margin:0;padding:12px 14px;background:#fdf6e6;border-left:4px solid #d4ad5a;color:#5a4a1f;font-size:13px">
           You must change this temporary password immediately after signing in. It stops working once you set a new one.
         </p>
+        <p style="margin:20px 0 8px"><a href="https://ccsched.site" style="display:inline-block;padding:11px 20px;border-radius:8px;background:#1f4e9c;color:#ffffff;text-decoration:none;font-weight:bold">Sign In &amp; Change Password</a></p>
+        <p style="margin:0 0 16px;color:#4a5873;font-size:13px">If the button doesn't work, use this link: <a href="https://ccsched.site" style="color:#1f4e9c;text-decoration:underline">https://ccsched.site</a></p>
         <p style="margin:16px 0 0;color:#4a5873;font-size:13px">If you did not expect this account, please contact the CCS Admin Office.</p>
   `);
 

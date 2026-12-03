@@ -55,7 +55,7 @@ test('link generation reports missing APP_BASE_URL instead of using localhost', 
   });
 });
 
-test('account credentials email contains instructions instead of a sign-in button', async () => {
+test('account credentials email includes a sign-in button and plain-text fallback link', async () => {
   await withEnvironment({
     APP_BASE_URL: 'https://ccsched.site',
     SMTP_HOST: 'smtp.example.test',
@@ -69,8 +69,11 @@ test('account credentials email contains instructions instead of a sign-in butto
     });
 
     assert.match(lastMessage.text, /Sign in using the User ID and temporary password above/);
+    assert.match(lastMessage.text, /Sign In & Change Password: https:\/\/ccsched\.site/);
     assert.match(lastMessage.html, /Sign in using the User ID and temporary password above/);
-    assert.doesNotMatch(lastMessage.html, /<a\b|Sign in and change password/);
+    assert.equal((lastMessage.html.match(/<a\b/g) || []).length, 2);
+    assert.match(lastMessage.html, /<a href="https:\/\/ccsched\.site" style="[^"]*">Sign In &amp; Change Password<\/a>/);
+    assert.match(lastMessage.html, /If the button doesn.t work, use this link: <a href="https:\/\/ccsched\.site" style="[^"]*">https:\/\/ccsched\.site<\/a>/);
   });
 });
 
