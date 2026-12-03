@@ -73,7 +73,6 @@ function dbTimestamp(value) {
 }
 
 const HEADER_ALIASES = {
-  id: ['id', 'idnumber', 'idno', 'studentid', 'facultyid', 'userid', 'studentnumber', 'facultyidnumber', 'accountid'],
   name: ['name', 'fullname', 'studentname', 'facultyname', 'displayname'],
   role: ['role', 'usertype', 'accounttype', 'type'],
   email: ['email', 'emailaddress', 'schoolmail', 'schoolemail', 'mail', 'emailadd'],
@@ -104,6 +103,20 @@ function requireSelectedRole(value) {
 // existing F-#### pattern. The scan runs inside the insert transaction.
 function nextUsername(role, takenUsernames) {
   const taken = new Set(Array.from(takenUsernames, (value) => String(value).toLowerCase()));
+  if (role === 'administrator') {
+    let max = 0;
+    for (const username of takenUsernames) {
+      const match = /^A-(\d{1,6})$/i.exec(String(username));
+      if (match) max = Math.max(max, Number(match[1]));
+    }
+    let sequence = max + 1;
+    let candidate = `A-${String(sequence).padStart(4, '0')}`;
+    while (taken.has(candidate.toLowerCase())) {
+      sequence += 1;
+      candidate = `A-${String(sequence).padStart(4, '0')}`;
+    }
+    return candidate;
+  }
   if (role === 'faculty') {
     let max = 1000;
     for (const username of takenUsernames) {
@@ -200,9 +213,9 @@ function mapImportTable(table) {
     indexes[field] = normalizedHeaders.findIndex((headerName) => HEADER_ALIASES[field].includes(headerName));
   });
 
-  const missing = ['id', 'name', 'email'].filter((field) => indexes[field] < 0);
+  const missing = ['name', 'email'].filter((field) => indexes[field] < 0);
   if (missing.length) {
-    throw httpError(400, `Missing required column${missing.length === 1 ? '' : 's'}: ${missing.join(', ')}. The import file must include id, name, and email columns. Download the example format.`);
+    throw httpError(400, `Missing required column${missing.length === 1 ? '' : 's'}: ${missing.join(', ')}. The import file must include name and email columns. Download the example format.`);
   }
 
   const rows = [];
@@ -212,7 +225,7 @@ function mapImportTable(table) {
     const pick = (field) => indexes[field] >= 0 ? (source[indexes[field]] == null ? '' : source[indexes[field]]) : '';
     rows.push({
       rowNumber: index + 1,
-      id: pick('id'),
+      id: '',
       name: pick('name'),
       role: pick('role'),
       email: pick('email'),
@@ -237,30 +250,18 @@ async function loadExistingAccounts() {
 }
 
 function validateImportRows(rawRows, selectedRole, existing) {
-  const seenIds = new Set();
+  const takenUsernames = new Set(existing.usernames);
   const seenEmails = new Set();
   const domains = approvedEmailDomains();
 
   return rawRows.map((raw) => {
     const errors = [];
-    const id = clean(raw.id);
     const name = clean(raw.name);
     const email = normalizeEmail(raw.email);
     const roleValue = clean(raw.role);
     let declaredRole = '';
     let unit = clean(raw.unit);
     const subj = clean(raw.subj);
-
-    if (!id) {
-      errors.push('ID number is required.');
-    } else if (!/^[A-Za-z0-9][A-Za-z0-9-]{2,31}$/.test(id)) {
-      errors.push('ID number must be 3-32 characters using letters, numbers, or hyphens.');
-    } else {
-      const idKey = id.toLowerCase();
-      if (existing.usernames.has(idKey)) errors.push('This ID number already exists.');
-      if (seenIds.has(idKey)) errors.push('Duplicate ID number in this file.');
-      seenIds.add(idKey);
-    }
 
     if (!name) {
       errors.push('Full name is required.');
@@ -312,6 +313,9 @@ function validateImportRows(rawRows, selectedRole, existing) {
       errors.push('At least one subject is required for a faculty account.');
     }
     if (subj.length > 200) errors.push('Subjects must be 200 characters or fewer.');
+
+    const id = errors.length ? '' : nextUsername(selectedRole, takenUsernames);
+    if (id) takenUsernames.add(id.toLowerCase());
 
     return {
       rowNumber: raw.rowNumber,
