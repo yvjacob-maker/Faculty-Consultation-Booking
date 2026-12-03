@@ -119,6 +119,12 @@ tbody tr:hover td{background:var(--hl)}
 .accounts-table td:last-child{text-align:center}
 .accounts-table td:last-child .acts{justify-content:flex-end;flex-wrap:nowrap;min-width:230px}
 .accounts-table td:last-child .acts .btn{white-space:nowrap}
+.booking-list-table th:last-child,.faculty-inbox-table th:last-child{text-align:right}
+.booking-list-table td:last-child,.faculty-inbox-table td:last-child{text-align:right}
+.booking-list-table td:last-child .acts,.faculty-inbox-table td:last-child .acts{justify-content:flex-end}
+.booking-list-table .st,.faculty-inbox-table .st{display:inline-flex;align-items:center}
+.booking-list-table .s-completed::before,.faculty-inbox-table .s-completed::before{background:var(--pri)}
+.booking-list-table .s-cancelled::before,.faculty-inbox-table .s-cancelled::before{background:var(--gray)}
 .account-requests-table table{table-layout:fixed;width:100%;min-width:0}
 .account-requests-table th,.account-requests-table td{vertical-align:middle;padding:9px 10px;line-height:1.35;font-size:.84rem}
 .account-requests-table thead th{text-align:left;white-space:normal}
