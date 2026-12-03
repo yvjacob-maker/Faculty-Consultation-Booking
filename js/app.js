@@ -328,7 +328,7 @@ function vBook(){
 }
 function vMine(){
   var u=st.user,l=sortedNewest(bookings.filter(function(b){return b.sid===u.id;}));
-  var h='<h1 class="mine-bookings-title">My bookings</h1><p class="lead">Track your consultations. You can chat, request a different time, or cancel a booking.</p>';
+  var h='<h1>My bookings</h1><p class="lead">Track your consultations. You can chat, request a different time, or cancel a booking.</p>';
   if(st.notice){h+='<div class="notice" role="status">'+esc(st.notice)+'</div>';st.notice="";}
   return h+tbl(["Reference","Faculty and subject","Date and time","Type","Concern","Status","Actions"],l.map(function(b){var f=fById(b.fid);return ['<span class="mono">'+esc(b.ref)+'</span><div class="sub">Requested '+esc(ts(b.created))+'</div>','<b>'+esc(f.name)+'</b><div class="sub">'+esc(b.topic)+'</div>',dtCell(b),modeCell(b,true),concernCell(b),tagDot(b.status),'<div class="acts"><button class="btn sm ghost" data-openchat="'+b.id+'">Chat</button>'+(active(b)&&!b.req?'<button class="btn sm ghost" data-rs2="'+b.id+'">Reschedule</button>':"")+(active(b)?'<button class="btn sm ghost" data-cancel="'+b.id+'">Cancel</button>':"")+'</div>'];}),"No bookings yet. Use Book a consultation to send your first request; submitted requests will appear here.",l.map(function(b){return b.id;}),"mineBookings");
 }
@@ -388,7 +388,7 @@ function vInbox(){
     if(active(b))a+='<button class="btn sm ghost" data-rs2="'+b.id+'">Reschedule</button>';
     if(b.status==="confirmed")a+='<button class="btn sm ok" data-done="'+b.id+'">Mark as done</button>';
     a+='<button class="btn sm ghost" data-openchat="'+b.id+'">Chat</button>';
-    return ['<span class="mono">'+esc(b.ref)+'</span><div class="sub">Requested '+esc(ts(b.created))+'</div>','<b>'+esc(b.name)+'</b><div class="sub"><span class="mono">'+esc(b.sid)+'</span> · '+esc(b.topic)+'</div>',dtCell(b),modeCell(b),concernCell(b)+(b.req&&b.req.reason?'<div class="sub">Reason for change: '+esc(b.req.reason)+'</div>':""),tagDot(b.status),'<div class="acts">'+a+'</div>'];    }),empty,l.map(function(b){return b.id;}),"facultyInbox");
+    return ['<span class="mono">'+esc(b.ref)+'</span><div class="sub">Requested '+esc(ts(b.created))+'</div>','<b>'+esc(b.name)+'</b><div class="sub"><span class="mono">'+esc(b.sid)+'</span> · '+esc(b.topic)+'</div>',dtCell(b),modeCell(b,true),concernCell(b)+(b.req&&b.req.reason?'<div class="sub">Reason for change: '+esc(b.req.reason)+'</div>':""),tagDot(b.status),'<div class="acts">'+a+'</div>'];    }),empty,l.map(function(b){return b.id;}),"facultyInbox");
 }
 function vResched(){
   var u=st.user,b=getB(st.rb);
@@ -1523,7 +1523,7 @@ function tick(){
     var meetBooking=getB(st.cb);
     if(!meetBooking||!active(meetBooking)||!bookingWindowOpen(meetBooking))render();
   }
-  if(st.user&&st.view==="mine"){
+  if(st.user&&(st.view==="mine"||st.view==="inbox")){
     var meetLinks=document.querySelectorAll("[data-meet-booking]");
     for(var i=0;i<meetLinks.length;i++){var booking=getB(meetLinks[i].getAttribute("data-meet-booking"));if(!booking||!bookingWindowOpen(booking)){render();break;}}
   }
