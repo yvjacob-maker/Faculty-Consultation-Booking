@@ -931,7 +931,9 @@ async function toggleAccountStatus(id){
 }
 function vUsers(){
   setTimeout(function(){refreshAccountStatuses(false);},0);
-  var A=st.aform||{aid:"",aname:"",arole:"",aunit:"",asub:"",aemail:""},isF=A.arole==="faculty",q=(st.uq||"").trim().toLowerCase();
+  var A=st.aform||{aid:"",aname:"",arole:"",aunit:"",asub:"",aemail:""},isF=A.arole==="faculty";
+  if(isF&&!A.aunit)A.aunit="Instructor";
+  var q=(st.uq||"").trim().toLowerCase();
   var list=USERS.filter(function(u){
     if(st.urf!=="all"&&u.role!==st.urf)return false;
     if(st.upf!=="all"&&progOf(u.unit)!==st.upf)return false;
@@ -940,7 +942,9 @@ function vUsers(){
   });
   var h='<h1>Accounts</h1><p class="lead">Accounts are issued by the CCS Admin Office. Import many at once, or add one at a time. New accounts receive a temporary password by email and must change it on first sign-in. Disabling an account blocks sign-in.</p>'+(st.accountStatusError?'<p class="err" role="alert">'+esc(st.accountStatusError)+'</p>':"")+pwPanel()+impPanel()+mailPanel();
   var AE=st.aerrors||{};
-  h+='<form id="af" class="panel" novalidate><h2>Add one account</h2><div class="fgrid"><div><label for="nn">Full name</label><input id="nn" name="aname" value="'+esc(A.aname)+'"'+fieldAttrs("nn",AE.aname)+'>'+fieldError("nn",AE.aname)+'</div><div><label for="nr">Role</label><select id="nr" name="arole"><option value="" disabled hidden'+(A.arole?"":" selected")+'></option>'+[["student","Student"],["faculty","Faculty"]].map(function(o){return '<option value="'+o[0]+'"'+(A.arole===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")+'</select></div><div><label for="nu">Program</label><select id="nu" name="aunit"'+fieldAttrs("nu",AE.aunit)+'><option value="" disabled hidden'+(A.aunit?"":" selected")+'></option>'+PROGRAMS.map(function(x){return '<option value="'+esc(x)+'"'+(A.aunit===x?" selected":"")+'>'+esc(x)+'</option>';}).join("")+'</select>'+fieldError("nu",AE.aunit)+'</div><div><label for="ne">Email address</label><input id="ne" name="aemail" type="email" autocomplete="email" title="The system generates the User ID and a temporary password and emails them here. The user must change the password on first login." value="'+esc(A.aemail)+'"'+fieldAttrs("ne",AE.aemail)+'>'+fieldError("ne",AE.aemail)+'</div><div class="fwide" id="subwrap"'+(isF?"":" hidden")+'><label for="ns">Subjects</label><input id="ns" name="asub" placeholder="e.g. Networking; Computer Networks" value="'+esc(A.asub)+'"'+fieldAttrs("ns",AE.asub)+'>'+fieldError("ns",AE.asub)+'<p class="hint">Faculty only. Separate multiple subjects with a semicolon (;).</p></div></div><p class="err" id="aformerr" role="alert">'+esc(st.aerr||"")+'</p><button class="btn" type="submit" title="Enter"'+(st.accountBusy?" disabled":"")+'>'+(st.accountBusy?"Generating account…":"Save")+'</button></form>';
+  var unitLabel=isF?"Position":"Program";
+  var unitOptions=isF?[["Instructor","Instructor"]]:PROGRAMS.map(function(x){return [x,x];});
+  h+='<form id="af" class="panel" novalidate><h2>Add one account</h2><div class="fgrid"><div><label for="nn">Full name</label><input id="nn" name="aname" value="'+esc(A.aname)+'"'+fieldAttrs("nn",AE.aname)+'>'+fieldError("nn",AE.aname)+'</div><div><label for="nr">Role</label><select id="nr" name="arole"><option value="" disabled hidden'+(A.arole?"":" selected")+'></option>'+[["student","Student"],["faculty","Faculty"]].map(function(o){return '<option value="'+o[0]+'"'+(A.arole===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")+'</select></div><div><label for="nu" id="nulabel">'+unitLabel+'</label><select id="nu" name="aunit"'+fieldAttrs("nu",AE.aunit)+'><option value="" disabled hidden'+(A.aunit?"":" selected")+'></option>'+unitOptions.map(function(o){var value=o[0],text=o[1];return '<option value="'+esc(value)+'"'+(A.aunit===value?" selected":"")+'>'+esc(text)+'</option>';}).join("")+'</select>'+fieldError("nu",AE.aunit)+'</div><div><label for="ne">Email address</label><input id="ne" name="aemail" type="email" autocomplete="email" title="The system generates the User ID and a temporary password and emails them here. The user must change the password on first login." value="'+esc(A.aemail)+'"'+fieldAttrs("ne",AE.aemail)+'>'+fieldError("ne",AE.aemail)+'</div><div class="fwide" id="subwrap"'+(isF?"":" hidden")+'><label for="ns">Subjects</label><input id="ns" name="asub" placeholder="e.g. Networking; Computer Networks" value="'+esc(A.asub)+'"'+fieldAttrs("ns",AE.asub)+'>'+fieldError("ns",AE.asub)+'<p class="hint">Faculty only. Separate multiple subjects with a semicolon (;).</p></div></div><p class="err" id="aformerr" role="alert">'+esc(st.aerr||"")+'</p><button class="btn" type="submit" title="Enter"'+(st.accountBusy?" disabled":"")+'>'+(st.accountBusy?"Generating account…":"Save")+'</button></form>';
   h+='<h2 style="margin-top:4px">All accounts</h2><p class="sub" style="margin:0 0 10px">'+list.length+' of '+USERS.length+' shown.</p>'+fbar("uq","xuq","ID, name, email, program or subject…",sel("urf",st.urf,ROLEOPTS,"Role")+sel("upf",st.upf,PROGOPTS,"Program"),"users");
   setTimeout(function(){refreshMail(false);},0);
   return h+tbl(["ID number","Name","Role","Program or position","Status","Actions"],list.map(function(u){
@@ -1225,7 +1229,21 @@ document.addEventListener("change",function(e){
   var t=e.target,d=t.dataset||{};
   if(t.id==="cfile"){addChatFiles(t.files);t.value="";return;}
   if(t.id==="fi"){handleFile(t.files[0]);t.value="";return;}
-  if(t.id==="nr"){if(st.aform)st.aform.arole=t.value;clearFieldError($("ns"),st.aerrors,"asub");var sw=$("subwrap");if(sw)sw.hidden=(t.value!=="faculty");return;}
+  if(t.id==="nr"){
+    var accountForm=t.form;
+    st.aform={
+      aname:accountForm.elements.aname.value,
+      arole:t.value,
+      aunit:t.value==="faculty"?"Instructor":"",
+      asub:accountForm.elements.asub.value,
+      aemail:accountForm.elements.aemail.value
+    };
+    clearFieldError($("nu"),st.aerrors,"aunit");
+    clearFieldError($("ns"),st.aerrors,"asub");
+    var sw=$("subwrap");if(sw)sw.hidden=(t.value!=="faculty");
+    render();
+    return;
+  }
   if(t.id==="nu"){if(st.aform)st.aform.aunit=t.value;clearFieldError(t,st.aerrors,"aunit");return;}
   if(d.s){
     st[d.s]=t.value;
